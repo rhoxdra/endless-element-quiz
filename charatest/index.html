@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>《無限元素》角色靈魂共鳴測驗</title>
+  <style>
+    :root {
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --text-color: #f8fafc;
+      --accent-color: #38bdf8;
+      --border-color: #334155;
+      --hover-bg: #334155;
+      --btn-secondary-bg: #475569;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      box-sizing: border-box;
+    }
+
+    .container {
+      max-width: 680px;
+      width: 100%;
+      background-color: var(--card-bg);
+      border-radius: 16px;
+      padding: 32px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+      border: 1px solid var(--border-color);
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      text-align: center;
+      color: var(--accent-color);
+      margin-top: 0;
+      margin-bottom: 24px;
+    }
+
+    .progress-bar-bg {
+      background-color: var(--border-color);
+      height: 8px;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+
+    .progress-bar-fill {
+      background-color: var(--accent-color);
+      height: 100%;
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    .question-title {
+      font-size: 1.15rem;
+      font-weight: 600;
+      line-height: 1.6;
+      margin-bottom: 20px;
+    }
+
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .option-btn {
+      background-color: transparent;
+      border: 1px solid var(--border-color);
+      color: var(--text-color);
+      padding: 16px 20px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      line-height: 1.5;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .option-btn:hover {
+      background-color: var(--hover-bg);
+      border-color: var(--accent-color);
+    }
+
+    .result-section {
+      display: none;
+    }
+
+    .result-card {
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+      background: rgba(255, 255, 255, 0.03);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .result-content {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+    }
+
+    /* 透卡展示框樣式 */
+    .card-image-box {
+      width: 110px;
+      height: 155px;
+      flex-shrink: 0;
+      border-radius: 8px;
+      border: 2px solid var(--accent-color);
+      overflow: hidden;
+      background-color: rgba(15, 23, 42, 0.6);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+
+    .card-image-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .result-info {
+      flex: 1;
+    }
+
+    .result-tag {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--accent-color);
+      margin-bottom: 6px;
+      font-weight: bold;
+    }
+
+    .result-name {
+      font-size: 1.4rem;
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+
+    .result-quote {
+      font-style: italic;
+      color: #94a3b8;
+      margin-bottom: 10px;
+      font-size: 0.92rem;
+    }
+
+    .result-desc {
+      line-height: 1.6;
+      font-size: 0.93rem;
+      color: #cbd5e1;
+    }
+
+    /* 按鈕群組區塊 */
+    .action-group {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    .btn-action {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 100%;
+      padding: 14px;
+      border-radius: 8px;
+      font-weight: bold;
+      font-size: 0.98rem;
+      text-decoration: none;
+      box-sizing: border-box;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: center;
+      border: none;
+    }
+
+    .btn-primary {
+      background-color: var(--accent-color);
+      color: #0f172a;
+    }
+
+    .btn-secondary {
+      background-color: var(--btn-secondary-bg);
+      color: var(--text-color);
+      border: 1px solid var(--border-color);
+    }
+
+    .btn-outline {
+      background-color: transparent;
+      color: var(--accent-color);
+      border: 1px solid var(--accent-color);
+    }
+
+    .btn-action:hover {
+      opacity: 0.9;
+      transform: translateY(-1px);
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>《無限元素》共鳴測驗</h1>
+
+  <div id="quiz-section">
+    <div class="progress-bar-bg">
+      <div id="progress-bar" class="progress-bar-fill"></div>
+    </div>
+    <div id="question-text" class="question-title">載入中...</div>
+    <div id="options-container" class="options-list"></div>
+  </div>
+
+  <div id="result-section" class="result-section">
+    
+    <!-- 主要共鳴 -->
+    <div class="result-card" style="border-color: var(--accent-color);">
+      <div class="result-tag">主要共鳴角色 (Primary Resonance)</div>
+      <div class="result-content">
+        <div class="card-image-box">
+          <img id="res-main-img" src="" alt="角色透卡">
+        </div>
+        <div class="result-info">
+          <div id="res-main-name" class="result-name">-</div>
+          <div id="res-main-quote" class="result-quote">-</div>
+          <div id="res-main-desc" class="result-desc">-</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 第二共鳴 -->
+    <div class="result-card">
+      <div class="result-tag">第二共鳴角色 (Secondary Resonance)</div>
+      <div class="result-content">
+        <div class="card-image-box">
+          <img id="res-sub-img" src="" alt="角色透卡">
+        </div>
+        <div class="result-info">
+          <div id="res-sub-name" class="result-name">-</div>
+          <div id="res-sub-quote" class="result-quote">-</div>
+          <div id="res-sub-desc" class="result-desc">-</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 隱藏傾向 -->
+    <div class="result-card">
+      <div class="result-tag">隱藏性格傾向 (Hidden Trait)</div>
+      <div class="result-content">
+        <div class="card-image-box">
+          <img id="res-hidden-img" src="" alt="角色透卡">
+        </div>
+        <div class="result-info">
+          <div id="res-hidden-name" class="result-name">-</div>
+          <div id="res-hidden-quote" class="result-quote">-</div>
+          <div id="res-hidden-desc" class="result-desc">-</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 行動與宣傳連結按鈕 -->
+    <div class="action-group">
+      <button class="btn-action btn-primary" onclick="shareResult()">分享我的結果到社群</button>
+      <a class="btn-action btn-secondary" href="https://myship.7-11.com.tw/general/detail/GM2608074156966" target="_blank">尋找角色透卡（周邊賣場）</a>
+      <a class="btn-action btn-secondary" href="https://www.bookwalker.com.tw/search?v=1147&series_display=1" target="_blank">進入《無限元素》BookWalker 頁面</a>
+      <a class="btn-action btn-secondary" href="https://www.facebook.com/profile.php?id=61572883663242" target="_blank">關注 Facebook 粉絲專頁</a>
+      <button class="btn-action btn-outline" onclick="restartQuiz()">重新測試</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/**
+ * 10 個核心人格維度：
+ * act: 行動力 | lead: 主導性 | bond: 羈絆需求 | sac: 犧牲傾向 | ctrl: 掌控欲
+ * exp: 表達欲 | con: 對抗性 | dev: 迂迴性 | risk: 風險承受 | belong: 歸屬需求
+ */
+
+// 八名角色的十維度理想基準向量與透卡圖面設定
+const CHARACTERS = {
+  lanlan: {
+    name: "嵐懶",
+    quote: "「遇到麻煩，最後還是會說：怎麼又是我。」",
+    desc: "具備強烈的責任感與大局觀。當混亂發生時，你往往會不自覺地接下責任，優先確保事情能夠運作、夥伴能夠得到妥善處理，是大家心中最可靠的底牌。",
+    cardImg: "images/lanlan.jpg", // 可貼上嵐懶透卡圖面URL
+    traits: { act: 8, lead: 6, bond: 9, sac: 8, ctrl: 3, exp: 6, con: 4, dev: 2, risk: 5, belong: 7 }
+  },
+  zerion: {
+    name: "澤里恩",
+    quote: "「只要你沒事，我怎樣都可以。」",
+    desc: "情感深沉且極具包容力，願為在意的人默默守候與奉獻。比起主導大局，你更在乎重要之人的安全與幸福，願意為了守護這份羈絆付出巨大代價。",
+    cardImg: "images/zarion.jpg", // 可貼上澤里恩透卡圖面URL
+    traits: { act: 3, lead: 1, bond: 10, sac: 10, ctrl: 1, exp: 2, con: 2, dev: 3, risk: 2, belong: 10 }
+  },
+  kerr: {
+    name: "克爾",
+    quote: "「站到我身後，我來。」",
+    desc: "行動派的先鋒者，面對阻礙選擇正面對決。你不習慣退縮或轉彎，遇到危機時會直接站到第一線用力量打破僵局，給予身後的人最強大的安全感。",
+    cardImg: "images/kulu.jpg", // 可貼上克爾透卡圖面URL
+    traits: { act: 10, lead: 9, bond: 6, sac: 5, ctrl: 7, exp: 5, con: 10, dev: 1, risk: 9, belong: 5 }
+  },
+  yark: {
+    name: "亞爾克",
+    quote: "「只要我們都能好好的……一定有辦法的！」",
+    desc: "重視關係與情緒連結，絕不輕言放棄任何一個人。你抗拒孤立與犧牲，總是以真誠且直率的情感嘗試尋找讓大家都能獲救的第三條路。",
+    cardImg: "images/arc.jpg", // 可貼上亞爾克透卡圖面URL
+    traits: { act: 7, lead: 4, bond: 10, sac: 4, ctrl: 3, exp: 9, con: 3, dev: 4, risk: 6, belong: 9 }
+  },
+  beng: {
+    name: "崩",
+    quote: "「我不一定會說，但我會站在這裡。」",
+    desc: "剛毅木訥、責任感極強的堅實後盾。你不善於言語表達，也不會刻意搶著站上舞台，但只要需要有人承擔重擔，你便會默默挺身而出。",
+    cardImg: "images/kuzure.jpg", // 可貼上崩透卡圖面URL
+    traits: { act: 8, lead: 5, bond: 7, sac: 8, ctrl: 4, exp: 2, con: 8, dev: 1, risk: 6, belong: 6 }
+  },
+  zhi: {
+    name: "制",
+    quote: "「為什麼不能？我做給你看。」",
+    desc: "自信滿滿、不受框架限制的開創者。你極度討厭被否定與約束，對自身想法有著近乎偏執的堅持，願意冒極大風險去驗證與實踐自己的意志。",
+    cardImg: "images/osai.jpg", // 可貼上制透卡圖面URL
+    traits: { act: 9, lead: 10, bond: 3, sac: 2, ctrl: 9, exp: 10, con: 7, dev: 3, risk: 10, belong: 2 }
+  },
+  ying: {
+    name: "影",
+    quote: "「結果對我有用就好，至於怎麼做到，是另一回事。」",
+    desc: "靈活、自由且極具策略眼光的行動者。你不在乎世俗規則與迂腐的教條，習慣以最小代價、最有效的方式達到目標，永遠留有後手。",
+    cardImg: "images/kage.jpg", // 可貼上影透卡圖面URL
+    traits: { act: 7, lead: 7, bond: 4, sac: 1, ctrl: 6, exp: 7, con: 3, dev: 10, risk: 8, belong: 3 }
+  },
+  jie: {
+    name: "劫",
+    quote: "「阻礙消失，事情自然就能繼續。」",
+    desc: "果斷冷酷、掌握全局的控制者。你的眼光極其目標導向，能夠冷酷地排除任何拖累進度或破壞秩序的變數，從根本上解決問題。",
+    cardImg: "images/rub.jpg", // 可貼上劫透卡圖面URL
+    traits: { act: 8, lead: 9, bond: 2, sac: 0, ctrl: 10, exp: 6, con: 9, dev: 6, risk: 7, belong: 1 }
+  }
+};
+
+// 12 題測驗題目
+const QUESTIONS = [
+  {
+    title: "1. 團隊執行任務時突然出現巨大變數，整體計畫面臨癱瘓，你第一時間會？",
+    options: [
+      { text: "立刻跳出來統籌大家，重新分配當下應變任務。", scores: { lead: 3, act: 2, ctrl: 1 } },
+      { text: "直接衝到最前線擋下眼前的威脅，為其他人爭取時間。", scores: { act: 3, con: 2, risk: 2 } },
+      { text: "冷靜評估現有資源，找出規則以外的替代方案或捷徑。", scores: { dev: 3, risk: 2, act: 1 } },
+      { text: "先安撫夥伴情緒，確保沒有人被孤立或遺漏。", scores: { bond: 3, belong: 2, exp: 1 } }
+    ]
+  },
+  {
+    title: "2. 身邊重要的人陷入困境，但解決問題的唯一方法可能會損害你自己的權益，你會？",
+    options: [
+      { text: "毫不猶豫替對方承受代價，只要對方沒事就好。", scores: { sac: 3, bond: 3, belong: 2 } },
+      { text: "絕不輕易選擇自我犧牲，拼命嘗試找出兩全其美的第三方案。", scores: { exp: 2, bond: 2, act: 2, sac: -1 } },
+      { text: "衡量代價與風險，若在接受範圍內就幫，超出範圍則果斷抽身。", scores: { ctrl: 2, dev: 2, sac: -2 } },
+      { text: "默默扛下最繁重或困難的部分，但不一定會讓對方知道。", scores: { sac: 2, act: 2, exp: -2, beng: 1 } }
+    ]
+  },
+  {
+    title: "3. 當你的構想與決策被大家強烈質疑或否定時，你的直覺反應是？",
+    options: [
+      { text: "「為什麼不行？」用行動直接做出來證明自己是對的。", scores: { exp: 3, lead: 2, risk: 2, ctrl: 2 } },
+      { text: "正面與質疑者論破，堅守立場到底不退讓。", scores: { con: 3, lead: 2, exp: 1 } },
+      { text: "表面順從大家的意見，私下依照自己的規劃繼續進行。", scores: { dev: 3, ctrl: 2, con: -2 } },
+      { text: "反思是否自己的考量不夠周全，試圖尋找折衷共識。", scores: { bond: 2, sac: 1, lead: -2 } }
+    ]
+  },
+  {
+    title: "4. 你發現隊伍中有一名能力較弱的夥伴，在任務中頻頻拖累整體進度，你會？",
+    options: [
+      { text: "冷酷地將他調離核心位置，絕不允許變數破壞最終成果。", scores: { ctrl: 3, jie: 2, bond: -2 } },
+      { text: "多接下一些他的工作，盡可能照顧他並協助他跟上。", scores: { sac: 2, bond: 2, act: 2 } },
+      { text: "直截了當地點出他的問題，要麼快速改善，要麼聽從指揮。", scores: { con: 2, lead: 2, exp: 2 } },
+      { text: "觀察他的特點，幫他安排迂迴但能發揮奇效的特別位置。", scores: { dev: 2, lead: 1, ctrl: 1 } }
+    ]
+  },
+  {
+    title: "5. 面對避無可避的利益衝突或敵對陣營時，你習慣採取的戰術是？",
+    options: [
+      { text: "正面強攻，用壓倒性的實力與氣勢徹底打碎阻礙。", scores: { con: 3, act: 2, risk: 2 } },
+      { text: "佈下局勢與陷阱，引誘對方犯錯並以最小代價獲勝。", scores: { dev: 3, ctrl: 2, risk: 1 } },
+      { text: "精準打擊對方最致命的弱點，迅速結束戰局不留後患。", scores: { ctrl: 3, act: 2, con: 1 } },
+      { text: "盡量嘗試溝通談判，尋求不傷害彼此的化解可能。", scores: { bond: 3, exp: 2, con: -2 } }
+    ]
+  },
+  {
+    title: "6. 當你發現自己犯下了重大失誤並造成不良後果時，你會？",
+    options: [
+      { text: "二話不說站出來承擔所有責任與懲罰，著手進行補救。", scores: { act: 2, sac: 2, exp: 1 } },
+      { text: "陷入深度的自責與不安，極度害怕失去夥伴的信任。", scores: { belong: 3, bond: 2, sac: 2 } },
+      { text: "立刻將重點放在「如何修復問題」，不花時間在情緒上。", scores: { act: 3, ctrl: 2, exp: -1 } },
+      { text: "尋找規則或系統的漏洞，將失誤產生的損害降至最低。", scores: { dev: 3, risk: 1, sac: -1 } }
+    ]
+  },
+  {
+    title: "7. 對於既有的體制、規範或權威指令，你的態度通常是？",
+    options: [
+      { text: "只要能確保大局運作順暢，願意配合並維護既有秩序。", scores: { ctrl: 1, act: 1, risk: -2 } },
+      { text: "規則只是參考，如果擋了我想要做的事，隨時可以打破。", scores: { risk: 3, lead: 2, con: 2 } },
+      { text: "表面上遵守規則，但會巧妙利用規則的模糊地帶為自己服務。", scores: { dev: 3, ctrl: 2, risk: 1 } },
+      { text: "不太在意規則，只在乎身邊重視的人是否認同自己。", scores: { belong: 3, bond: 2, lead: -2 } }
+    ]
+  },
+  {
+    title: "8. 面對高風險但高報酬的絕佳機會，你會如何選擇？",
+    options: [
+      { text: "毫不猶豫放手一搏，成功本來就是屬於敢冒險的人！", scores: { risk: 3, act: 2, lead: 2 } },
+      { text: "只要勝算評估超過五成，就會縝密規劃後精準出手。", scores: { ctrl: 2, dev: 2, risk: 1 } },
+      { text: "如果失敗會波及到身邊的夥伴，寧可選擇放棄或保守方案。", scores: { bond: 3, sac: 1, risk: -3 } },
+      { text: "如果這是破局的唯一機會，即使要自己承擔代價也會衝。", scores: { act: 2, sac: 2, risk: 2 } }
+    ]
+  },
+  {
+    title: "9. 在進行極其重大的抉擇時，你內心最優先考量的是什麼？",
+    options: [
+      { text: "能否實現自己的理念與自我價值，不受任何人支配。", scores: { lead: 3, exp: 2, ctrl: 2 } },
+      { text: "能否確保整體團體所有人獲得最圓滿、傷害最小的結果。", scores: { act: 2, bond: 2, sac: 2 } },
+      { text: "能否保護好自己最在乎的那個人或少數羈絆。", scores: { bond: 3, belong: 3, sac: 1 } },
+      { text: "能否徹底消滅潛在危機，換取長久的掌控與穩定。", scores: { ctrl: 3, con: 2, dev: 1 } }
+    ]
+  },
+  {
+    title: "10. 當你被迫面臨「失去」時（無論是權力、夥伴或既有成果），你的反應是？",
+    options: [
+      { text: "極度痛苦與自責，願意付出任何代價換回原本的平靜。", scores: { belong: 3, sac: 2, bond: 2 } },
+      { text: "將悲憤轉化為行動力，咬著牙也要搶回來或重新討回公道。", scores: { con: 3, act: 2, risk: 2 } },
+      { text: "迅速接受現實，重新盤點剩餘籌碼，尋找下一個突破口。", scores: { dev: 2, ctrl: 2, act: 1 } },
+      { text: "默默將傷痛藏在心底，以更堅毅的姿態繼續站立著。", scores: { sac: 2, act: 2, exp: -3 } }
+    ]
+  },
+  {
+    title: "11. 內心深處，你最渴望得到的是什麼？",
+    options: [
+      { text: "絕對的自由與掌控權，能夠依照自己的意志重塑一切。", scores: { ctrl: 3, lead: 2, risk: 2 } },
+      { text: "被重要之人需要與接納，獲得永不分離的歸屬感。", scores: { belong: 3, bond: 3, sac: 1 } },
+      { text: "能展現自我價值的舞台，以及不被任何人輕視的肯定。", scores: { exp: 3, lead: 2, con: 1 } },
+      { text: "大家都能安居樂業、沒有紛爭與傷害的平靜未來。", scores: { bond: 2, act: 2, sac: 2 } }
+    ]
+  },
+  {
+    title: "12. 【反人格題】以下哪一種人的行為或特質，最讓你無法忍受？",
+    options: [
+      { text: "專橫跋扈、強行將自己的價值觀與意志壓在別人身上。", scores: { lead: -3, ctrl: -3 } },
+      { text: "沒有擔當、出事時只會逃避或推卸責任。", scores: { act: -3, sac: -2 } },
+      { text: "冷酷無情、為了達到目的隨意利用與背叛信任。", scores: { bond: -3, belong: -3 } },
+      { text: "墨守成規、固執死板且毫無變通與冒險勇氣。", scores: { dev: -3, risk: -3 } }
+    ]
+  }
+];
+
+let currentQuestionIndex = 0;
+let userVector = { act: 0, lead: 0, bond: 0, sac: 0, ctrl: 0, exp: 0, con: 0, dev: 0, risk: 0, belong: 0 };
+let charBonus = { lanlan: 0, zerion: 0, kerr: 0, yark: 0, beng: 0, zhi: 0, ying: 0, jie: 0 };
+let latestResultName = "";
+
+function initQuiz() {
+  currentQuestionIndex = 0;
+  userVector = { act: 0, lead: 0, bond: 0, sac: 0, ctrl: 0, exp: 0, con: 0, dev: 0, risk: 0, belong: 0 };
+  charBonus = { lanlan: 0, zerion: 0, kerr: 0, yark: 0, beng: 0, zhi: 0, ying: 0, jie: 0 };
+  document.getElementById("quiz-section").style.display = "block";
+  document.getElementById("result-section").style.display = "none";
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = QUESTIONS[currentQuestionIndex];
+  document.getElementById("question-text").innerText = q.title;
+  
+  const progressPercent = (currentQuestionIndex / QUESTIONS.length) * 100;
+  document.getElementById("progress-bar").style.width = `${progressPercent}%`;
+
+  const optionsContainer = document.getElementById("options-container");
+  optionsContainer.innerHTML = "";
+
+  q.options.forEach((opt) => {
+    const btn = document.createElement("button");
+    btn.className = "option-btn";
+    btn.innerText = opt.text;
+    btn.onclick = () => handleSelectOption(opt.scores);
+    optionsContainer.appendChild(btn);
+  });
+}
+
+function handleSelectOption(scores) {
+  for (let key in scores) {
+    if (userVector.hasOwnProperty(key)) {
+      userVector[key] += scores[key];
+    } else if (charBonus.hasOwnProperty(key)) {
+      charBonus[key] += scores[key];
+    }
+  }
+
+  currentQuestionIndex++;
+  if (currentQuestionIndex < QUESTIONS.length) {
+    renderQuestion();
+  } else {
+    calculateAndShowResult();
+  }
+}
+
+function calculateAndShowResult() {
+  let distances = [];
+
+  for (let key in CHARACTERS) {
+    const char = CHARACTERS[key];
+    let sumSquareDiff = 0;
+
+    for (let trait in char.traits) {
+      const uVal = userVector[trait] || 0;
+      const cVal = char.traits[trait];
+      sumSquareDiff += Math.pow(uVal - cVal, 2);
+    }
+
+    let dist = Math.sqrt(sumSquareDiff);
+    dist -= (charBonus[key] || 0) * 0.5;
+
+    distances.push({
+      key: key,
+      name: char.name,
+      distance: dist,
+      quote: char.quote,
+      desc: char.desc,
+      cardImg: char.cardImg
+    });
+  }
+
+  distances.sort((a, b) => a.distance - b.distance);
+
+  const mainRes = distances[0];
+  const subRes = distances[1];
+  const hiddenRes = distances[2];
+
+  latestResultName = mainRes.name;
+
+  // 填入主要共鳴
+  document.getElementById("res-main-name").innerText = mainRes.name;
+  document.getElementById("res-main-quote").innerText = mainRes.quote;
+  document.getElementById("res-main-desc").innerText = mainRes.desc;
+  document.getElementById("res-main-img").src = mainRes.cardImg;
+
+  // 填入第二共鳴
+  document.getElementById("res-sub-name").innerText = subRes.name;
+  document.getElementById("res-sub-quote").innerText = subRes.quote;
+  document.getElementById("res-sub-desc").innerText = subRes.desc;
+  document.getElementById("res-sub-img").src = subRes.cardImg;
+
+  // 填入隱藏傾向
+  document.getElementById("res-hidden-name").innerText = hiddenRes.name;
+  document.getElementById("res-hidden-quote").innerText = hiddenRes.quote;
+  document.getElementById("res-hidden-desc").innerText = hiddenRes.desc;
+  document.getElementById("res-hidden-img").src = hiddenRes.cardImg;
+
+  document.getElementById("quiz-section").style.display = "none";
+  document.getElementById("result-section").style.display = "block";
+}
+
+function shareResult() {
+  const shareText = `我在《無限元素》角色靈魂共鳴測驗中，測出的主要共鳴角色是【${latestResultName}】！快來測測看你的共鳴角色是誰吧！`;
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(shareText + "\n" + window.location.href).then(() => {
+      alert("測驗結果與連結已複製到剪貼簿，可以直接貼上到社群分享囉！");
+    }).catch(() => {
+      alert(shareText);
+    });
+  } else {
+    alert(shareText);
+  }
+}
+
+function restartQuiz() {
+  initQuiz();
+}
+
+window.onload = initQuiz;
+</script>
+
+</body>
+</html>
