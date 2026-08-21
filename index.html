@@ -515,12 +515,12 @@
 <script>
 // 背景圖片路徑設定
 const BACKGROUNDS = {
-  start: "images/backgrounds.jpg", // 開頭畫面背景圖
-  0: "images/b1.jpg",             // 第 1 題背景圖
-  3: "images/b2.jpg",             // 第 4 題背景圖
-  6: "images/b3.jpg",             // 第 7 題背景圖
-  9: "images/b4.jpg",             // 第 10 題背景圖
-  result: "images/b5.jpg"         // 結果頁背景圖
+  start: "images/backgrounds.webp", // 開頭畫面背景圖
+  0: "images/b1.webp",             // 第 1 題背景圖
+  3: "images/b2.webp",             // 第 4 題背景圖
+  6: "images/b3.webp",             // 第 7 題背景圖
+  9: "images/b4.webp",             // 第 10 題背景圖
+  result: "images/b5.webp"         // 結果頁背景圖
 };
 
 function setBackgroundImage(imgPath) {
@@ -535,56 +535,56 @@ const CHARACTERS = {
     name: "嵐懶",
     quote: "「遇到麻煩，在挺身而出的同時會說：怎麼又是我。」",
     desc: "具備強烈的責任感與大局觀。當混亂發生時，你往往會不自覺地接下責任，優先確保事情能夠運作、夥伴能夠得到明確方向，是大家心中最可靠的底牌。",
-    cardImg: "images/lanlan.jpg",
+    cardImg: "images/lanlan.webp",
     traits: { act: 12, lead: 8, bond: 15, sac: 14, ctrl: 4, exp: 9, con: 5, dev: 2, risk: 7, belong: 10 }
   },
   zerion: {
     name: "澤里恩",
     quote: "「只要你沒事，我怎樣都可以。」",
     desc: "情感深沉且極具包容力，願為在意的人默默守候與奉獻。比起主導大局，你更在乎重要之人的安全與幸福，願意為了守護這份羈絆付出任何代價。",
-    cardImg: "images/zarion.jpg",
+    cardImg: "images/zarion.webp",
     traits: { act: 4, lead: 1, bond: 18, sac: 18, ctrl: 1, exp: 3, con: 2, dev: 4, risk: 2, belong: 18 }
   },
   kerr: {
     name: "克爾",
     quote: "「站到我身後，我來。」",
     desc: "行動派的先鋒者，面對阻礙選擇正面對決。你不習慣退縮或轉彎，遇到危機時會直接站到第一線用力量打破僵局，給予身後的人最強大的安全感。",
-    cardImg: "images/kulu.jpg",
+    cardImg: "images/kulu.webp",
     traits: { act: 18, lead: 14, bond: 8, sac: 8, ctrl: 12, exp: 8, con: 18, dev: 1, risk: 16, belong: 7 }
   },
   yark: {
     name: "亞爾克",
     quote: "「只要我們都好好的……就一定有辦法的！」",
     desc: "重視關係與情緒價值，絕不輕言放棄任何一個人。你抗拒孤立與犧牲，總是以真誠且直率的情感嘗試尋找讓大家都能獲救的第三條路。",
-    cardImg: "images/arc.jpg",
+    cardImg: "images/arc.webp",
     traits: { act: 10, lead: 5, bond: 18, sac: 6, ctrl: 4, exp: 16, con: 4, dev: 6, risk: 9, belong: 16 }
   },
   beng: {
     name: "崩",
     quote: "「我不會說出口，但我會陪你站在這裡。」",
     desc: "剛毅木訥、責任感極強的堅實強手。你不善於言語表達，也不想成為目光焦點，但當需要有人承擔重擔時，你便會默默挺身而出。",
-    cardImg: "images/kuzure.jpg",
+    cardImg: "images/kuzure.webp",
     traits: { act: 14, lead: 7, bond: 11, sac: 14, ctrl: 6, exp: 2, con: 14, dev: 1, risk: 9, belong: 9 }
   },
   zhi: {
     name: "制",
     quote: "「為什麼不能？我做給你看。」",
     desc: "自信滿滿、不受框架限制的開創者。你極度討厭被否定與約束，對自身想法有著近乎偏執的堅持，願意冒極大風險去驗證與實踐自己的意志。",
-    cardImg: "images/osai.jpg",
+    cardImg: "images/osai.webp",
     traits: { act: 16, lead: 18, bond: 4, sac: 2, ctrl: 16, exp: 18, con: 12, dev: 4, risk: 18, belong: 3 }
   },
   ying: {
     name: "影",
     quote: "「結果對我有用就好，至於怎麼做到，是另一回事。」",
     desc: "靈活、自由且極具策略眼光的行動者。你不在乎世俗規則與迂腐的教條，習慣以最小代價、最有效的方式達到目標，永遠留有後手。",
-    cardImg: "images/kage.jpg",
+    cardImg: "images/kage.webp",
     traits: { act: 11, lead: 11, bond: 5, sac: 1, ctrl: 10, exp: 11, con: 4, dev: 18, risk: 14, belong: 4 }
   },
   jie: {
     name: "劫",
     quote: "「這世上的一切都是我的東西，別擋我的路。」",
     desc: "果斷冷酷、掌握全局的控制者。你的眼光極其目標導向，能夠冷酷地排除任何拖累進度或破壞秩序的變數，從根本上解決問題。",
-    cardImg: "images/rub.jpg",
+    cardImg: "images/rub.webp",
     traits: { act: 14, lead: 16, bond: 2, sac: 0, ctrl: 18, exp: 9, con: 16, dev: 10, risk: 12, belong: 1 }
   }
 };
@@ -855,7 +855,7 @@ function calculateAndShowResult() {
   document.getElementById("res-hidden-img").src = hiddenRes.cardImg;
   document.getElementById("res-hidden-rate").innerText = `契合度 ${hiddenRate}%`;
 
-  // 切換為專屬結果背景圖 (b5.jpg)
+  // 切換為專屬結果背景圖 (b5.webp)
   setBackgroundImage(BACKGROUNDS.result);
   document.getElementById("result-section").style.display = "block";
   // 固定生成官網網址 https://rhoxdra.github.io/intro/ 的 QR Code
@@ -890,7 +890,7 @@ function downloadResultImage() {
   const captureArea = document.getElementById("capture-area");
   
   // 取得當前背景圖片路徑
-  const currentBgUrl = BACKGROUNDS.result || "images/b5.jpg";
+  const currentBgUrl = BACKGROUNDS.result || "images/b5.webp";
 
   // 1. 建立一個臨時圖片物件，確保背景圖片完全載入後才執行截圖，避免圖檔空白
   const bgImg = new Image();
