@@ -14,8 +14,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>《無限元素》角色透卡共鳴測驗</title>
 
+  <!-- 優先預讀首頁與第 1 題關鍵圖檔，確保手機端一進入就開始抓取 -->
+  <link rel="preload" as="image" href="images/backgrounds.webp">
+  <link rel="preload" as="image" href="images/banner.webp">
+  <link rel="preload" as="image" href="images/b1.webp">
+  <link rel="preload" as="image" href="images/lanlan.webp">
+
   <!-- 引入 html2canvas 庫（用於一鍵生成結果圖片） -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <!-- 引入同源 QRCode 繪製庫，避免外部 QR 圖片造成手機端畫布跨域鎖死 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
   <style>
     :root {
@@ -500,7 +508,12 @@
       border-color: var(--amber-gold);
     }
 
-/* 截圖區塊品牌水印樣式 */
+    .btn-action:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    /* 截圖區塊品牌水印樣式 */
     .brand-footer {
       display: flex;
       align-items: center;
@@ -522,6 +535,17 @@
       background: #ffffff;
       padding: 3px;
       flex-shrink: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    .qr-code img,
+    .qr-code canvas {
+      width: 100% !important;
+      height: 100% !important;
+      display: block;
     }
 
     .brand-info {
@@ -529,7 +553,7 @@
       flex-direction: column;
       gap: 2px;
       flex: 1;
-      min-width: 0; /* 關鍵：允許 Flex 子元素在窄螢幕正常縮排換行 */
+      min-width: 0;
     }
 
     .brand-title {
@@ -551,7 +575,51 @@
       font-size: 0.72rem;
       color: #a89f91;
       font-family: monospace;
-      word-break: break-all; /* 避免網址過長撐破手機寬度 */
+      word-break: break-all;
+    }
+
+    /* 手機長按存圖預覽彈窗（當系統分享面板被瀏覽器擋下時的備援） */
+    .save-modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 9, 10, 0.88);
+      z-index: 999;
+      padding: 18px;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .save-modal-backdrop.active {
+      display: flex;
+    }
+
+    .save-modal-tip {
+      color: var(--amber-gold);
+      font-size: 0.95rem;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .save-modal-img {
+      max-width: 100%;
+      max-height: 74dvh;
+      border-radius: 12px;
+      border: 1px solid var(--border-warm);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8);
+    }
+
+    .save-modal-close {
+      background: var(--flame-orange);
+      color: var(--bg-obsidian);
+      border: none;
+      border-radius: 10px;
+      padding: 10px 24px;
+      font-weight: 800;
+      font-size: 0.92rem;
+      cursor: pointer;
     }
 
     @media (max-width: 540px) {
@@ -723,9 +791,9 @@
           </div>
         </div>
 
-        <!-- 截圖畫面的底部官網 QR code 水印區 -->
+        <!-- 截圖畫面的底部官網 QR code 水印區（改為同源產生，避免手機截圖跨域鎖死） -->
         <div class="brand-footer">
-          <img id="site-qr" class="qr-code" src="" alt="官網 QR Code">
+          <div id="site-qr-box" class="qr-code" aria-label="官網 QR Code"></div>
           <div class="brand-info">
             <div class="brand-title">《無限元素》角色共鳴測驗</div>
             <div class="brand-sub">掃描 QR Code 進入官網探索更多故事與互動體驗</div>
@@ -744,6 +812,13 @@
       </div>
     </div>
   </div>
+</div>
+
+<!-- 手機端長按儲存相簿預覽視窗（當系統分享面板不可用時自動顯示） -->
+<div id="save-modal" class="save-modal-backdrop" onclick="closeSaveModal(event)">
+  <div class="save-modal-tip">長按下方圖片即可直接「加入照片／儲存影像」到手機相簿</div>
+  <img id="save-modal-img" class="save-modal-img" src="" alt="測驗結果預覽圖">
+  <button type="button" class="save-modal-close" onclick="closeSaveModal()">關閉預覽</button>
 </div>
 
 <script>
@@ -994,35 +1069,73 @@ const questions = [
 ];
 
 // =========================================================
-// 5. 進入主頁面即開始預讀
+// 5. 手機端分批優先預讀（保留實體參照避免手機瀏覽器回收快取，並快取同源 DataURL 供截圖用）
 // =========================================================
 const AVATAR_PRELOAD_NAMES = [
   "lanlan", "zarion", "kulu", "arc", "kuzure", "osae", "kage", "rub",
   "garoz", "jareth", "kaiden", "koushou_beast", "proto_beast"
 ];
 
-const preloadedUrlSet = new Set();
+const preloadedImageStore = new Map();
+const imageDataUrlCache = new Map();
 
 function preloadSingleAsset(url) {
-  if (!url || preloadedUrlSet.has(url)) return;
-  preloadedUrlSet.add(url);
-  const img = new Image();
-  img.src = url;
+  if (!url || preloadedImageStore.has(url)) return Promise.resolve();
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.decoding = "async";
+    img.onload = () => {
+      // 預先轉成同源 DataURL 快取，確保手機截圖時不會發生圖片未就緒或跨域污染
+      try {
+        const c = document.createElement("canvas");
+        c.width = img.naturalWidth;
+        c.height = img.naturalHeight;
+        const ctx = c.getContext("2d");
+        ctx.drawImage(img, 0, 0);
+        imageDataUrlCache.set(url, c.toDataURL("image/png"));
+      } catch (e) {
+        // 若檔案協定的安全限制不允許讀取像素，則維持原路徑
+      }
+      resolve();
+    };
+    img.onerror = () => resolve();
+    img.src = url;
+    preloadedImageStore.set(url, img);
+  });
 }
 
-function preloadAllQuizAssetsOnEntry() {
-  preloadSingleAsset("images/banner.webp");
-  Object.values(BACKGROUNDS).forEach(bgUrl => preloadSingleAsset(bgUrl));
+async function preloadAllQuizAssetsOnEntry() {
+  // 第一梯隊：第 1～3 題背景與前導頭圖、Banner（最優先載入，避免手機端節流）
+  const priorityUrls = [
+    "images/banner.webp",
+    BACKGROUNDS[0],
+    QUESTION_AVATARS[0],
+    BACKGROUNDS[2],
+    QUESTION_AVATARS[1],
+    QUESTION_AVATARS[2]
+  ];
+  await Promise.all(priorityUrls.map(preloadSingleAsset));
 
-  AVATAR_PRELOAD_NAMES.forEach(name => {
-    preloadSingleAsset(`images/${name}.webp`);
-  });
+  // 第二梯隊：其餘背景圖與所有題目頭圖（每批 4 張依序載入，確保手機不卡頓且全部進入快取）
+  const secondaryUrls = [
+    ...Object.values(BACKGROUNDS),
+    ...QUESTION_AVATARS,
+    ...AVATAR_PRELOAD_NAMES.map(name => `images/${name}.webp`)
+  ];
 
-  QUESTION_AVATARS.forEach(avatarUrl => preloadSingleAsset(avatarUrl));
+  for (let i = 0; i < secondaryUrls.length; i += 4) {
+    await Promise.all(secondaryUrls.slice(i, i + 4).map(preloadSingleAsset));
+  }
+
+  // 第三梯隊：所有角色透卡圖（在作答過程中完成快取）
+  const cardUrls = [];
   Object.values(CHARACTERS).forEach(char => {
-    preloadSingleAsset(char.cardImg);
-    preloadSingleAsset(char.bgImg);
+    cardUrls.push(char.cardImg);
+    cardUrls.push(char.bgImg);
   });
+  for (let i = 0; i < cardUrls.length; i += 4) {
+    await Promise.all(cardUrls.slice(i, i + 4).map(preloadSingleAsset));
+  }
 }
 
 function setStageClass(stageName) {
@@ -1068,6 +1181,15 @@ function startQuiz() {
 function renderQuestion() {
   if (BACKGROUNDS.hasOwnProperty(currentQuestionIndex)) {
     setBackgroundImage(BACKGROUNDS[currentQuestionIndex]);
+  }
+
+  // 提前預讀下一題的頭圖與背景，確保手機切換零延遲
+  const nextIdx = currentQuestionIndex + 1;
+  if (nextIdx < questions.length) {
+    preloadSingleAsset(QUESTION_AVATARS[nextIdx]);
+    if (BACKGROUNDS.hasOwnProperty(nextIdx)) {
+      preloadSingleAsset(BACKGROUNDS[nextIdx]);
+    }
   }
 
   const q = questions[currentQuestionIndex];
@@ -1135,6 +1257,36 @@ function showLoadingAndResult() {
   }, 1600);
 }
 
+function renderLocalQrCode(url) {
+  const qrBox = document.getElementById("site-qr-box");
+  if (!qrBox) return;
+  qrBox.innerHTML = "";
+
+  if (typeof QRCode !== "undefined") {
+    new QRCode(qrBox, {
+      text: url,
+      width: 120,
+      height: 120,
+      colorDark: "#151314",
+      colorLight: "#ffffff",
+      correctLevel: QRCode.CorrectLevel.M
+    });
+  } else {
+    // 備援同源 Canvas 方陣繪製
+    const c = document.createElement("canvas");
+    c.width = 120;
+    c.height = 120;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, 120, 120);
+    ctx.fillStyle = "#151314";
+    ctx.font = "bold 14px monospace";
+    ctx.fillText("INFINITE", 24, 54);
+    ctx.fillText("ELEMENT", 28, 76);
+    qrBox.appendChild(c);
+  }
+}
+
 function calculateAndShowResult() {
   let distances = [];
 
@@ -1173,7 +1325,6 @@ function calculateAndShowResult() {
   latestResultName = mainRes.name;
   latestResultBg = mainRes.bgImg || BACKGROUNDS.result;
 
-  // 動態契合度計算：以基礎數值搭配作答向量吻合度與選項角色加權增減
   const calcDynamicRate = (item, baseScore, refDist, minVal, maxVal) => {
     const traitDelta = (refDist - item.rawDistance) * 0.42;
     const bonusDelta = item.bonus * 0.35;
@@ -1200,9 +1351,7 @@ function calculateAndShowResult() {
   document.getElementById("res-hidden-img").src = hiddenRes.cardImg;
   document.getElementById("res-hidden-rate").innerText = `契合度 ${hiddenRate}%`;
 
-  const officialSiteUrl = "https://rhoxdra.github.io/intro/";
-  const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(officialSiteUrl)}&color=151314`;
-  document.getElementById("site-qr").src = qrApiUrl;
+  renderLocalQrCode("https://rhoxdra.github.io/intro/");
 
   setStageClass("result");
   setBackgroundImage(BACKGROUNDS.result);
@@ -1226,9 +1375,41 @@ function resetTilt(card) {
 }
 
 // =========================================================
-// 6. 儲存結果圖片（手機版匯出格式強制對齊 PC 版橫向排列，並支援手機系統原生相簿分享）
+// 6. 儲存結果圖片（修復手機端跨域鎖死與無反應問題，統一輸出 PC 橫向格式）
 // =========================================================
+function dataUrlToBlob(dataUrl) {
+  const parts = dataUrl.split(",");
+  const mime = parts[0].match(/:(.*?);/)[1];
+  const raw = atob(parts[1]);
+  const arr = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) {
+    arr[i] = raw.charCodeAt(i);
+  }
+  return new Blob([arr], { type: mime });
+}
+
+function openSaveModal(dataUrl) {
+  const modal = document.getElementById("save-modal");
+  const modalImg = document.getElementById("save-modal-img");
+  if (modal && modalImg) {
+    modalImg.src = dataUrl;
+    modal.classList.add("active");
+  }
+}
+
+function closeSaveModal(e) {
+  if (e && e.target && e.target.id === "save-modal-img") return;
+  const modal = document.getElementById("save-modal");
+  if (modal) modal.classList.remove("active");
+}
+
 function triggerFallbackDownload(dataUrl, fileName) {
+  const isMobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  if (isMobileDevice) {
+    // 手機端若系統分享面板未開啟，直接跳出長按存圖預覽窗，保證使用者能一鍵長按存入相簿
+    openSaveModal(dataUrl);
+    return;
+  }
   const link = document.createElement("a");
   link.download = fileName;
   link.href = dataUrl;
@@ -1237,8 +1418,9 @@ function triggerFallbackDownload(dataUrl, fileName) {
   document.body.removeChild(link);
 }
 
-function downloadResultImage() {
+async function downloadResultImage() {
   const captureArea = document.getElementById("capture-area");
+  const saveBtn = document.getElementById("save-result-btn");
   if (!captureArea) {
     alert("找不到可匯出的結果卡片區域！");
     return;
@@ -1249,80 +1431,99 @@ function downloadResultImage() {
     return;
   }
 
-  const bgUrl = BACKGROUNDS.result || latestResultBg || "images/result.webp";
-  const fileName = `無限元素_透卡共鳴_${latestResultName || "結果"}.png`;
+  const originalBtnText = saveBtn ? saveBtn.innerText : "儲存結果";
+  if (saveBtn) {
+    saveBtn.disabled = true;
+    saveBtn.innerText = "正在生成結果圖片...";
+  }
 
-  html2canvas(captureArea, {
-    scale: 2,
-    useCORS: true,
-    allowTaint: true,
-    backgroundColor: "#151314",
-    windowWidth: 960,
-    onclone: function(clonedDoc) {
-      const clonedArea = clonedDoc.getElementById("capture-area");
-      if (clonedArea) {
-        // 強制使用與 PC 版相同的寬度與內距，讓手機版下載的圖片排版與 PC 版完全一致
-        clonedArea.style.width = "624px";
-        clonedArea.style.maxWidth = "624px";
-        clonedArea.style.backgroundImage = `url('${bgUrl}')`;
-        clonedArea.style.backgroundSize = "cover";
-        clonedArea.style.backgroundPosition = "center 25%";
-        clonedArea.style.padding = "18px";
-        clonedArea.style.borderRadius = "14px";
+  try {
+    const rawBgUrl = BACKGROUNDS.result || latestResultBg || "images/result.webp";
+    await Promise.all([
+      preloadSingleAsset(rawBgUrl),
+      preloadSingleAsset("images/banner.webp")
+    ]);
 
-        const topBanner = clonedDoc.createElement("img");
-        topBanner.src = "images/banner.webp";
-        topBanner.alt = "《無限元素》";
-        topBanner.className = "export-top-banner";
-        clonedArea.insertBefore(topBanner, clonedArea.firstChild);
+    const bgSrc = imageDataUrlCache.get(rawBgUrl) || rawBgUrl;
+    const bannerSrc = imageDataUrlCache.get("images/banner.webp") || "images/banner.webp";
+    const fileName = `無限元素_透卡共鳴_${latestResultName || "結果"}.png`;
+
+    const canvas = await html2canvas(captureArea, {
+      scale: 2,
+      useCORS: true,
+      backgroundColor: "#151314",
+      windowWidth: 960,
+      onclone: function(clonedDoc) {
+        const clonedArea = clonedDoc.getElementById("capture-area");
+        if (clonedArea) {
+          clonedArea.style.width = "624px";
+          clonedArea.style.maxWidth = "624px";
+          clonedArea.style.backgroundImage = `url('${bgSrc}')`;
+          clonedArea.style.backgroundSize = "cover";
+          clonedArea.style.backgroundPosition = "center 25%";
+          clonedArea.style.padding = "18px";
+          clonedArea.style.borderRadius = "14px";
+
+          const topBanner = clonedDoc.createElement("img");
+          topBanner.src = bannerSrc;
+          topBanner.alt = "《無限元素》";
+          topBanner.className = "export-top-banner";
+          clonedArea.insertBefore(topBanner, clonedArea.firstChild);
+        }
+
+        // 將複製節點中的角色卡圖片替換為已預載的同源 DataURL（若快取存在）
+        clonedDoc.querySelectorAll(".card-image-box img").forEach(imgEl => {
+          const attrSrc = imgEl.getAttribute("src");
+          if (attrSrc && imageDataUrlCache.has(attrSrc)) {
+            imgEl.src = imageDataUrlCache.get(attrSrc);
+          }
+        });
+
+        clonedDoc.querySelectorAll(".result-content").forEach(el => {
+          el.style.flexDirection = "row";
+          el.style.alignItems = "center";
+          el.style.gap = "14px";
+        });
+
+        clonedDoc.querySelectorAll(".card-image-box").forEach(el => {
+          el.style.width = "102px";
+          el.style.height = "144px";
+        });
+
+        clonedDoc.querySelectorAll(".result-name, .result-desc, .result-card-label").forEach(el => {
+          el.style.textShadow = "0 0 10px rgba(21, 19, 20, 0.95), 0 2px 8px rgba(0, 0, 0, 0.95)";
+        });
       }
+    });
 
-      // 強制讓複製出來的三張卡片在手機匯出時也維持 PC 版的橫向並排與透卡尺寸
-      clonedDoc.querySelectorAll(".result-content").forEach(el => {
-        el.style.flexDirection = "row";
-        el.style.alignItems = "center";
-        el.style.gap = "14px";
-      });
-
-      clonedDoc.querySelectorAll(".card-image-box").forEach(el => {
-        el.style.width = "102px";
-        el.style.height = "144px";
-      });
-
-      clonedDoc.querySelectorAll(".result-name, .result-desc, .result-card-label").forEach(el => {
-        el.style.textShadow = "0 0 10px rgba(21, 19, 20, 0.95), 0 2px 8px rgba(0, 0, 0, 0.95)";
-      });
-    }
-  }).then(canvas => {
+    const dataUrl = canvas.toDataURL("image/png");
     const isMobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
-    // 手機裝置優先調用系統原生分享面板（iOS 可直接點「儲存影像」進照片相簿，Android 可直接存相簿）
-    if (isMobileDevice && navigator.canShare && typeof canvas.toBlob === "function") {
-      canvas.toBlob(async (blob) => {
-        if (!blob) {
-          triggerFallbackDownload(canvas.toDataURL("image/png"), fileName);
+    if (isMobileDevice && navigator.canShare) {
+      const blob = dataUrlToBlob(dataUrl);
+      const file = new File([blob], fileName, { type: "image/png" });
+      if (navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: "《無限元素》角色共鳴測驗結果"
+          });
           return;
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
         }
-        const file = new File([blob], fileName, { type: "image/png" });
-        if (navigator.canShare({ files: [file] })) {
-          try {
-            await navigator.share({
-              files: [file],
-              title: "《無限元素》角色共鳴測驗結果"
-            });
-            return;
-          } catch (err) {
-            if (err && err.name === "AbortError") return; // 使用者自行關閉分享面板
-          }
-        }
-        triggerFallbackDownload(canvas.toDataURL("image/png"), fileName);
-      }, "image/png");
-    } else {
-      triggerFallbackDownload(canvas.toDataURL("image/png"), fileName);
+      }
     }
-  }).catch(() => {
-    alert("圖片生成失敗，建議使用裝置截圖分享！");
-  });
+
+    triggerFallbackDownload(dataUrl, fileName);
+  } catch (err) {
+    alert("圖片生成失敗，建議直接使用手機螢幕截圖分享！");
+  } finally {
+    if (saveBtn) {
+      saveBtn.disabled = false;
+      saveBtn.innerText = originalBtnText;
+    }
+  }
 }
 
 function restartQuiz() {
