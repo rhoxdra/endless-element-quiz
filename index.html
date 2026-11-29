@@ -710,10 +710,10 @@
 
       <!-- 按鈕群組 -->
       <div class="action-group">
-        <button class="btn-action btn-primary" onclick="downloadResultImage()">儲存結果</button>
-        <a class="btn-action btn-secondary" href="https://myship.7-11.com.tw/general/detail/GM2608074156966" target="_blank" rel="noopener noreferrer" onclick="gtag('event', 'Shop711_Click', {'source': 'card_quiz'});">尋找角色透卡（官方周邊賣場）</a>
+        <a class="btn-action btn-primary" href="https://myship.7-11.com.tw/general/detail/GM2608074156966" target="_blank" rel="noopener noreferrer" onclick="gtag('event', 'Shop711_Click', {'source': 'card_quiz'});">尋找角色透卡（官方周邊賣場）</a>
         <a class="btn-action btn-secondary" href="https://rhoxdra.github.io/intro/" target="_blank" rel="noopener noreferrer">進入《無限元素》官方網站</a>
         <a class="btn-action btn-secondary" href="https://www.bookwalker.com.tw/search?v=1147&series_display=1" target="_blank" rel="noopener noreferrer" onclick="gtag('event', 'Book_Walker_Click', {'source': 'card_quiz'});">進入《無限元素》BookWalker 頁面</a>
+        <button id="save-result-btn" class="btn-action btn-secondary" onclick="downloadResultImage()">儲存結果</button>
         <button class="btn-action btn-yellow-solid" onclick="restartQuiz()">重新開始測驗</button>
       </div>
     </div>
@@ -1200,8 +1200,17 @@ function resetTilt(card) {
 }
 
 // =========================================================
-// 6. 儲存結果圖片（最上方插入獨立《無限元素》Banner）
+// 6. 儲存結果圖片（手機版匯出格式強制對齊 PC 版橫向排列，並支援手機系統原生相簿分享）
 // =========================================================
+function triggerFallbackDownload(dataUrl, fileName) {
+  const link = document.createElement("a");
+  link.download = fileName;
+  link.href = dataUrl;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
+
 function downloadResultImage() {
   const captureArea = document.getElementById("capture-area");
   if (!captureArea) {
@@ -1215,15 +1224,20 @@ function downloadResultImage() {
   }
 
   const bgUrl = BACKGROUNDS.result || latestResultBg || "images/result.webp";
+  const fileName = `無限元素_透卡共鳴_${latestResultName || "結果"}.png`;
 
   html2canvas(captureArea, {
     scale: 2,
     useCORS: true,
     allowTaint: true,
     backgroundColor: "#151314",
+    windowWidth: 960,
     onclone: function(clonedDoc) {
       const clonedArea = clonedDoc.getElementById("capture-area");
       if (clonedArea) {
+        // 強制使用與 PC 版相同的寬度與內距，讓手機版下載的圖片排版與 PC 版完全一致
+        clonedArea.style.width = "624px";
+        clonedArea.style.maxWidth = "624px";
         clonedArea.style.backgroundImage = `url('${bgUrl}')`;
         clonedArea.style.backgroundSize = "cover";
         clonedArea.style.backgroundPosition = "center 25%";
@@ -1237,15 +1251,49 @@ function downloadResultImage() {
         clonedArea.insertBefore(topBanner, clonedArea.firstChild);
       }
 
+      // 強制讓複製出來的三張卡片在手機匯出時也維持 PC 版的橫向並排與透卡尺寸
+      clonedDoc.querySelectorAll(".result-content").forEach(el => {
+        el.style.flexDirection = "row";
+        el.style.alignItems = "center";
+        el.style.gap = "14px";
+      });
+
+      clonedDoc.querySelectorAll(".card-image-box").forEach(el => {
+        el.style.width = "102px";
+        el.style.height = "144px";
+      });
+
       clonedDoc.querySelectorAll(".result-name, .result-desc, .result-card-label").forEach(el => {
         el.style.textShadow = "0 0 10px rgba(21, 19, 20, 0.95), 0 2px 8px rgba(0, 0, 0, 0.95)";
       });
     }
   }).then(canvas => {
-    const link = document.createElement("a");
-    link.download = `無限元素_透卡共鳴_${latestResultName || "結果"}.png`;
-    link.href = canvas.toDataURL("image/png");
-    link.click();
+    const isMobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+    // 手機裝置優先調用系統原生分享面板（iOS 可直接點「儲存影像」進照片相簿，Android 可直接存相簿）
+    if (isMobileDevice && navigator.canShare && typeof canvas.toBlob === "function") {
+      canvas.toBlob(async (blob) => {
+        if (!blob) {
+          triggerFallbackDownload(canvas.toDataURL("image/png"), fileName);
+          return;
+        }
+        const file = new File([blob], fileName, { type: "image/png" });
+        if (navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({
+              files: [file],
+              title: "《無限元素》角色共鳴測驗結果"
+            });
+            return;
+          } catch (err) {
+            if (err && err.name === "AbortError") return; // 使用者自行關閉分享面板
+          }
+        }
+        triggerFallbackDownload(canvas.toDataURL("image/png"), fileName);
+      }, "image/png");
+    } else {
+      triggerFallbackDownload(canvas.toDataURL("image/png"), fileName);
+    }
   }).catch(() => {
     alert("圖片生成失敗，建議使用裝置截圖分享！");
   });
