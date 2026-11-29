@@ -500,7 +500,7 @@
       border-color: var(--amber-gold);
     }
 
-    /* 截圖區塊品牌水印樣式 */
+/* 截圖區塊品牌水印樣式 */
     .brand-footer {
       display: flex;
       align-items: center;
@@ -510,6 +510,8 @@
       border: 1px solid rgba(224, 123, 70, 0.35);
       border-radius: 12px;
       backdrop-filter: blur(6px);
+      width: 100%;
+      max-width: 100%;
     }
 
     .qr-code {
@@ -526,23 +528,30 @@
       display: flex;
       flex-direction: column;
       gap: 2px;
+      flex: 1;
+      min-width: 0; /* 關鍵：允許 Flex 子元素在窄螢幕正常縮排換行 */
     }
 
     .brand-title {
       font-size: 0.9rem;
       font-weight: 800;
       color: var(--flame-orange);
+      line-height: 1.35;
+      overflow-wrap: break-word;
     }
 
     .brand-sub {
       font-size: 0.76rem;
       color: var(--text-muted);
+      line-height: 1.4;
+      overflow-wrap: break-word;
     }
 
     .brand-url {
       font-size: 0.72rem;
       color: #a89f91;
       font-family: monospace;
+      word-break: break-all; /* 避免網址過長撐破手機寬度 */
     }
 
     @media (max-width: 540px) {
@@ -588,6 +597,23 @@
       .card-image-box {
         width: 104px;
         height: 146px;
+      }
+      .brand-footer {
+        padding: 10px 12px;
+        gap: 10px;
+      }
+      .qr-code {
+        width: 52px;
+        height: 52px;
+      }
+      .brand-title {
+        font-size: 0.84rem;
+      }
+      .brand-sub {
+        font-size: 0.72rem;
+      }
+      .brand-url {
+        font-size: 0.68rem;
       }
     }
   </style>
