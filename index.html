@@ -13,6 +13,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>《無限元素》角色透卡共鳴測驗</title>
+    <meta name="description" content="13 題抉擇找出與你最契合的無限元素角色，儲存專屬透卡結果。">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="《無限元素》">
+    <meta property="og:title" content="《無限元素》角色透卡共鳴測驗">
+    <meta property="og:description" content="13 題抉擇找出與你最契合的無限元素角色，儲存專屬透卡結果。">
+    <meta property="og:url" content="https://rhoxdra.github.io/endless-element-quiz/">
+    <meta property="og:image" content="https://rhoxdra.github.io/intro/images/og-banner.webp">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="《無限元素》角色透卡共鳴測驗">
+    <meta name="twitter:description" content="13 題抉擇找出與你最契合的無限元素角色，儲存專屬透卡結果。">
+    <meta name="twitter:image" content="https://rhoxdra.github.io/intro/images/og-banner.webp">
 
   <!-- 優先預讀首頁與第 1 題關鍵圖檔，確保手機端一進入就開始抓取 -->
   <link rel="preload" as="image" href="images/backgrounds.webp">
@@ -809,9 +820,9 @@
 
       <!-- 按鈕群組 -->
       <div class="action-group">
-        <a class="btn-action btn-primary" href="https://myship.7-11.com.tw/general/detail/GM2608074156966" target="_blank" rel="noopener noreferrer" onclick="gtag('event', 'Shop711_Click', {'source': 'card_quiz'});">尋找角色透卡（官方周邊賣場）</a>
-        <a class="btn-action btn-secondary" href="https://rhoxdra.github.io/intro/" target="_blank" rel="noopener noreferrer">進入《無限元素》官方網站</a>
-        <a class="btn-action btn-secondary" href="https://www.bookwalker.com.tw/search?v=1147&series_display=1" target="_blank" rel="noopener noreferrer" onclick="gtag('event', 'Book_Walker_Click', {'source': 'card_quiz'});">進入《無限元素》BookWalker 頁面</a>
+        <a class="btn-action btn-primary" href="https://myship.7-11.com.tw/general/detail/GM2608074156966" target="_blank" rel="noopener noreferrer" onclick="gtag('event', 'Shop711_Click', {'source': 'card_quiz', 'item_name': latestResultName, 'item_id': latestResultKey, 'item_type': 'quiz_result'});">尋找角色透卡（官方周邊賣場）</a>
+        <a class="btn-action btn-secondary" href="https://rhoxdra.github.io/intro/" target="_blank" rel="noopener noreferrer" onclick="gtag('event', 'Link_Click', {'link_name': 'official_site', 'link_category': 'site', 'source': 'card_quiz', 'item_name': latestResultName, 'item_id': latestResultKey, 'item_type': 'quiz_result'});">進入《無限元素》官方網站</a>
+        <a class="btn-action btn-secondary" href="https://www.bookwalker.com.tw/search?v=1147&series_display=1" target="_blank" rel="noopener noreferrer" onclick="gtag('event', 'Book_Walker_Click', {'source': 'card_quiz', 'item_name': latestResultName, 'item_id': latestResultKey, 'item_type': 'quiz_result'});">進入《無限元素》BookWalker 頁面</a>
         <button id="save-result-btn" class="btn-action btn-secondary" onclick="downloadResultImage()">儲存結果</button>
         <button class="btn-action btn-yellow-solid" onclick="restartQuiz()">重新開始測驗</button>
       </div>
@@ -1146,6 +1157,7 @@ let currentQuestionIndex = 0;
 let userVector = { act: 0, lead: 0, bond: 0, sac: 0, ctrl: 0, exp: 0, con: 0, dev: 0, risk: 0, belong: 0 };
 let charBonus = {};
 let latestResultName = "";
+let latestResultKey = "";
 let latestResultBg = BACKGROUNDS.result;
 
 function initCharBonus() {
@@ -1165,6 +1177,7 @@ function initCoverPage() {
 }
 
 function startQuiz() {
+  gtag('event', 'Quiz_Start', { 'item_name': '角色透卡共鳴測驗', 'item_id': 'card_quiz', 'item_type': 'quiz', 'outcome': 'start' });
   currentQuestionIndex = 0;
   userVector = { act: 0, lead: 0, bond: 0, sac: 0, ctrl: 0, exp: 0, con: 0, dev: 0, risk: 0, belong: 0 };
   initCharBonus();
@@ -1178,6 +1191,7 @@ function startQuiz() {
 }
 
 function renderQuestion() {
+  gtag('event', 'Quiz_Question', { 'item_name': '第' + (currentQuestionIndex + 1) + '題', 'item_id': 'q' + (currentQuestionIndex + 1), 'item_type': 'quiz', 'outcome': 'view' });
   if (BACKGROUNDS.hasOwnProperty(currentQuestionIndex)) {
     setBackgroundImage(BACKGROUNDS[currentQuestionIndex]);
   }
@@ -1320,6 +1334,7 @@ function calculateAndShowResult() {
   const hiddenRes = distances[2] || distances[0];
 
   latestResultName = mainRes.name;
+  latestResultKey = mainRes.key;
   latestResultBg = mainRes.bgImg || BACKGROUNDS.result;
 
   const calcDynamicRate = (item, baseScore, refDist, minVal, maxVal) => {
@@ -1348,6 +1363,9 @@ function calculateAndShowResult() {
   document.getElementById("res-hidden-img").src = hiddenRes.cardImg;
   document.getElementById("res-hidden-rate").innerText = `契合度 ${hiddenRate}%`;
 
+  gtag('event', 'Quiz_Complete', { 'item_name': mainRes.name, 'item_id': mainRes.key, 'item_type': 'quiz_result', 'outcome': 'main', 'value': mainRate });
+gtag('event', 'Quiz_Complete', { 'item_name': subRes.name, 'item_id': subRes.key, 'item_type': 'quiz_result', 'outcome': 'sub', 'value': subRate });
+gtag('event', 'Quiz_Complete', { 'item_name': hiddenRes.name, 'item_id': hiddenRes.key, 'item_type': 'quiz_result', 'outcome': 'hidden', 'value': hiddenRate });
   renderLocalQrCode("https://rhoxdra.github.io/intro/");
 
   setStageClass("result");
@@ -1430,6 +1448,7 @@ function triggerFallbackDownload(dataUrl, fileName) {
 }
 
 async function downloadResultImage() {
+  gtag('event', 'Quiz_Result_Action', { 'item_name': latestResultName, 'item_id': latestResultKey, 'item_type': 'quiz_result', 'outcome': 'save_click' });
   const captureArea = document.getElementById("capture-area");
   const saveBtn = document.getElementById("save-result-btn");
   const bannerWrap = document.getElementById("export-top-banner-wrap");
@@ -1538,6 +1557,7 @@ async function downloadResultImage() {
 }
 
 function restartQuiz() {
+  gtag('event', 'Quiz_Result_Action', { 'item_name': latestResultName, 'item_id': latestResultKey, 'item_type': 'quiz_result', 'outcome': 'restart' });
   initCoverPage();
 }
 
