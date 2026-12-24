@@ -32,672 +32,159 @@
   <link rel="preload" as="image" href="images/lanlan.webp">
 
   <!-- 引入 html2canvas 庫（用於一鍵生成結果圖片） -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-  <!-- 引入同源 QRCode 繪製庫，避免外部 QR 圖片造成手機端畫布跨域鎖死 -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script async src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <!-- 固定官網 QR Code 內嵌於 HTML，不依賴外部服務 -->
 
   <style>
-    :root {
-      --bg-obsidian: #151314;
-      --panel-dark: rgba(30, 24, 23, 0.78);
-      --card-dark: rgba(21, 19, 20, 0.66);
-      --text-parchment: #ede5d8;
-      --text-muted: #d6cbbe;
-      --flame-orange: #e07b46;
-      --flame-deep: #c96532;
-      --amber-gold: #f5a623;
-      --border-warm: rgba(224, 123, 70, 0.42);
-      --border-soft: rgba(237, 229, 216, 0.14);
-    }
-
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang TC", "Microsoft JhengHei", Helvetica, Arial, sans-serif;
-      background-color: var(--bg-obsidian);
-      color: var(--text-parchment);
-      margin: 0;
-      padding: 20px;
-      display: flex;
-      justify-content: center;
-      align-items: flex-start;
-      min-height: 100vh;
-      min-height: 100dvh;
-      background-image: var(--quiz-bg, url('images/backgrounds.webp'));
-      background-size: cover;
-      background-attachment: fixed;
-      background-position: center 25%;
-      background-repeat: no-repeat;
-      transition: background-image 0.65s ease-in-out;
-      position: relative;
-    }
-
-    /* 官網風格低干擾遮罩，保留背景通透度 */
-    body::before {
-      content: "";
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background: linear-gradient(180deg, rgba(21, 19, 20, 0.16) 0%, rgba(21, 19, 20, 0.34) 65%, rgba(21, 19, 20, 0.48) 100%);
-      z-index: 0;
-      pointer-events: none;
-    }
-
-    .page-wrapper {
-      position: relative;
-      z-index: 1;
-      max-width: 680px;
-      width: 100%;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      margin-bottom: 48px;
-    }
-
-    .standalone-banner-wrap {
-      display: none;
-      width: 100%;
-      text-align: center;
-    }
-
-    .standalone-banner-img {
-      display: block;
-      width: 82%;
-      max-width: 340px;
-      height: auto;
-      margin: 0 auto;
-      filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.9));
-      transition: transform 0.3s ease;
-    }
-
-    body.in-start #start-banner-wrap,
-    body.in-result #result-banner-wrap {
-      display: block;
-    }
-
-    /* 主畫面：只有 Banner 貼齊上方，下方對話框維持貼底原位 */
-    body.in-start #start-banner-wrap {
-      position: fixed;
-      top: calc(12px + env(safe-area-inset-top, 0px));
-      left: 50%;
-      transform: translateX(-50%);
-      width: calc(100% - 40px);
-      max-width: 680px;
-      z-index: 12;
-      pointer-events: none;
-    }
-
-    body.in-start .quiz-shell {
-      position: fixed;
-      bottom: calc(28px + env(safe-area-inset-bottom, 0px));
-      left: 50%;
-      transform: translateX(-50%);
-      width: calc(100% - 40px);
-      max-width: 680px;
-      margin-top: 0;
-      z-index: 10;
-    }
-
-    /* 題目畫面：維持原本貼下定位 */
-    body.in-quiz .quiz-shell {
-      position: fixed;
-      bottom: calc(28px + env(safe-area-inset-bottom, 0px));
-      left: 50%;
-      transform: translateX(-50%);
-      width: calc(100% - 40px);
-      max-width: 680px;
-      max-height: calc(100dvh - 56px);
-      overflow-y: auto;
-      margin-top: 0;
-      z-index: 10;
-    }
-
-    /* 等待讀取階段：縮小外框並置中偏下，讓文字跟著方框走 */
-    body.in-loading .quiz-shell {
-      position: fixed;
-      top: 53%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      width: auto;
-      max-width: 90vw;
-      padding: 16px 26px;
-      border-radius: 12px;
-      margin-top: 0;
-      z-index: 10;
-    }
-
-    /* 結果畫面：保持目前原本的位置與排版 */
-    body.in-result .quiz-shell {
-      position: relative;
-      bottom: auto;
-      left: auto;
-      transform: none;
-      width: 100%;
-      max-height: none;
-      overflow-y: visible;
-      margin-top: 16px;
-    }
-
-    .quiz-shell {
-      width: 100%;
-      background-color: var(--panel-dark);
-      border-radius: 16px;
-      padding: 28px;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72), inset 0 0 0 1px rgba(245, 166, 35, 0.14);
-      border: 1px solid var(--border-warm);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
-    }
-
-    h1 {
-      font-size: 1.5rem;
-      text-align: center;
-      color: var(--flame-orange);
-      margin-top: 0;
-      margin-bottom: 18px;
-      letter-spacing: 1.5px;
-      text-shadow: 0 0 16px rgba(224, 123, 70, 0.4), 0 2px 6px rgba(0, 0, 0, 0.85);
-    }
-
-    /* 開頭畫面區塊樣式 */
-    .start-section {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-    }
-
-    .start-desc {
-      font-size: 0.96rem;
-      line-height: 1.75;
-      color: var(--text-parchment);
-      margin-bottom: 24px;
-      background: rgba(21, 19, 20, 0.52);
-      padding: 14px 16px;
-      border-radius: 10px;
-      text-align: center;
-      width: 100%;
-    }
-
-    /* 每題題號前的角色頭圖 Avatar */
-    .question-header-row {
-      display: flex;
-      align-items: flex-start;
-      gap: 14px;
-      margin-bottom: 14px;
-    }
-
-    .question-avatar-box {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      flex-shrink: 0;
-      width: 64px;
-    }
-
-    .question-avatar-img {
-      width: 62px;
-      height: 62px;
-      border-radius: 50%;
-      object-fit: cover;
-      border: 2px solid var(--flame-orange);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
-      background-color: #231c1a;
-    }
-
-    .question-title {
-      flex: 1;
-      font-size: 1.12rem;
-      font-weight: 700;
-      line-height: 1.62;
-      color: var(--text-parchment);
-    }
-
-    /* 題目下方、選項上方：題號數字與進度條同一列 */
-    .progress-inline-row {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 18px;
-    }
-
-    .question-number-label {
-      font-size: 0.86rem;
-      color: var(--amber-gold);
-      font-weight: 700;
-      letter-spacing: 1px;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    .progress-bar-bg {
-      flex: 1;
-      background-color: rgba(21, 19, 20, 0.85);
-      height: 8px;
-      border-radius: 4px;
-      overflow: hidden;
-      border: 1px solid var(--border-soft);
-    }
-
-    .progress-bar-fill {
-      background: linear-gradient(90deg, var(--flame-deep), var(--flame-orange), var(--amber-gold));
-      height: 100%;
-      width: 0%;
-      transition: width 0.3s ease;
-      box-shadow: 0 0 10px rgba(224, 123, 70, 0.55);
-    }
-
-    .options-list {
-      display: flex;
-      flex-direction: column;
-      gap: 11px;
-    }
-
-    /* 選項按鈕樣式與動態點擊效果 */
-    .option-btn {
-      background-color: rgba(21, 19, 20, 0.64);
-      border: 1px solid var(--border-soft);
-      color: var(--text-parchment);
-      padding: 15px 18px;
-      border-radius: 10px;
-      font-size: 0.94rem;
-      line-height: 1.55;
-      text-align: left;
-      cursor: pointer;
-      transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.12s ease, box-shadow 0.16s ease;
-      position: relative;
-      outline: none;
-    }
-
-    .option-btn:hover {
-      background-color: rgba(54, 33, 26, 0.85);
-      border-color: var(--flame-orange);
-      transform: translateY(-1px);
-    }
-
-    .option-btn.selected {
-      background: linear-gradient(135deg, rgba(224, 123, 70, 0.36), rgba(245, 166, 35, 0.22)) !important;
-      border-color: var(--amber-gold) !important;
-      box-shadow: 0 0 18px rgba(224, 123, 70, 0.65);
-      transform: scale(0.98) !important;
-      color: #ffffff !important;
-    }
-
-    /* 預設隱藏區塊 */
-    .quiz-section, .result-section, .loading-section {
-      display: none;
-    }
-
-    /* 精簡單行等待讀取方框 */
-    .loading-section {
-      text-align: center;
-      padding: 4px 8px;
-    }
-
-    .loading-text {
-      font-size: 0.98rem;
-      font-weight: 700;
-      letter-spacing: 1px;
-      color: var(--amber-gold);
-      white-space: nowrap;
-      animation: pulse 1.4s ease-in-out infinite alternate;
-    }
-
-    @keyframes pulse {
-      from { opacity: 0.65; }
-      to { opacity: 1; }
-    }
-
-    /* 下載圖片時最上方的獨立 Banner（無底框、不佔網頁畫面） */
-    .export-top-banner {
-      display: block;
-      width: 78%;
-      max-width: 320px;
-      height: auto;
-      margin: 0 auto 14px;
-      filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.9));
-    }
-
-    /* 結果區塊與 3D 透卡 */
-    .result-cards-wrapper {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .result-card {
-      border: 1px solid var(--border-soft);
-      border-radius: 12px;
-      padding: 14px 16px;
-      background: var(--card-dark);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .result-content {
-      display: flex;
-      gap: 14px;
-      align-items: center;
-    }
-
-    /* 3D 透卡展示框 */
-    .card-image-box {
-      width: 102px;
-      height: 144px;
-      flex-shrink: 0;
-      border-radius: 10px;
-      border: 2px solid var(--flame-orange);
-      overflow: hidden;
-      background-color: #231c1a;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
-      perspective: 1000px;
-      transform-style: preserve-3d;
-      transition: transform 0.1s ease-out;
-      cursor: pointer;
-      position: relative;
-    }
-
-    .card-image-box img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      pointer-events: none;
-    }
-
-    .card-image-box::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(135deg, rgba(245, 166, 35, 0.22) 0%, rgba(255, 255, 255, 0) 62%);
-      opacity: 0.55;
-      pointer-events: none;
-    }
-
-    .result-info {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    /* 原角色名稱位置：改放契合角色透卡字樣與契合度 */
-    .result-top-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .result-card-label {
-      font-size: 0.96rem;
-      font-weight: 800;
-      letter-spacing: 0.8px;
-      color: var(--flame-orange);
-    }
-
-    .match-rate {
-      font-size: 0.9rem;
-      font-weight: 800;
-      color: var(--amber-gold);
-      background: rgba(224, 123, 70, 0.18);
-      padding: 2px 10px;
-      border-radius: 10px;
-      border: 1px solid rgba(245, 166, 35, 0.45);
-    }
-
-    /* 下方一列：角色名稱 */
-    .result-name {
-      font-size: 1.24rem;
-      font-weight: 800;
-      color: var(--text-parchment);
-      line-height: 1.3;
-    }
-
-    .result-desc {
-      line-height: 1.56;
-      font-size: 0.9rem;
-      color: var(--text-muted);
-      margin-top: 2px;
-    }
-
-    .action-group {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      margin-top: 20px;
-    }
-
-    .btn-action {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      width: 100%;
-      padding: 13px 16px;
-      border-radius: 10px;
-      font-weight: 800;
-      font-size: 0.95rem;
-      text-decoration: none;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      text-align: center;
-      border: none;
-    }
-
-    .btn-primary {
-      background: linear-gradient(135deg, var(--flame-orange) 0%, var(--flame-deep) 100%);
-      color: var(--bg-obsidian);
-      border: 1px solid rgba(245, 166, 35, 0.55);
-      box-shadow: 0 4px 16px rgba(224, 123, 70, 0.35);
-    }
-
-    .btn-secondary {
-      background-color: rgba(21, 19, 20, 0.78);
-      color: var(--text-parchment);
-      border: 1px solid rgba(224, 123, 70, 0.38);
-    }
-
-    .btn-yellow-solid {
-      background: linear-gradient(135deg, #fbbf24 0%, #f5a623 100%);
-      color: #151314;
-      border: 1px solid #fde047;
-      box-shadow: 0 4px 14px rgba(245, 166, 35, 0.35);
-    }
-
-    .btn-action:hover {
-      transform: translateY(-1px);
-      border-color: var(--amber-gold);
-    }
-
-    .btn-action:disabled {
-      opacity: 0.65;
-      cursor: wait;
-    }
-
-    /* 截圖區塊品牌水印樣式 */
-    .brand-footer {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 12px 14px;
-      background: rgba(21, 19, 20, 0.82);
-      border: 1px solid rgba(224, 123, 70, 0.35);
-      border-radius: 12px;
-      backdrop-filter: blur(6px);
-      width: 100%;
-      max-width: 100%;
-    }
-
-    .qr-code {
-      width: 60px;
-      height: 60px;
-      border-radius: 6px;
-      border: 1px solid var(--flame-orange);
-      background: #ffffff;
-      padding: 3px;
-      flex-shrink: 0;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      overflow: hidden;
-    }
-
-    .qr-code img,
-    .qr-code canvas {
-      width: 100% !important;
-      height: 100% !important;
-      display: block;
-    }
-
-    .brand-info {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      flex: 1;
-      min-width: 0;
-    }
-
-    .brand-title {
-      font-size: 0.9rem;
-      font-weight: 800;
-      color: var(--flame-orange);
-      line-height: 1.35;
-      overflow-wrap: break-word;
-    }
-
-    .brand-sub {
-      font-size: 0.76rem;
-      color: var(--text-muted);
-      line-height: 1.4;
-      overflow-wrap: break-word;
-    }
-
-    .brand-url {
-      font-size: 0.72rem;
-      color: #a89f91;
-      font-family: monospace;
-      word-break: break-all;
-    }
-
-    /* 手機長按存圖預覽彈窗（當系統分享面板被瀏覽器擋下時的備援） */
-    .save-modal-backdrop {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(10, 9, 10, 0.88);
-      z-index: 999;
-      padding: 18px;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .save-modal-backdrop.active {
-      display: flex;
-    }
-
-    .save-modal-tip {
-      color: var(--amber-gold);
-      font-size: 0.95rem;
-      font-weight: 800;
-      text-align: center;
-    }
-
-    .save-modal-img {
-      max-width: 100%;
-      max-height: 74dvh;
-      border-radius: 12px;
-      border: 1px solid var(--border-warm);
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.8);
-    }
-
-    .save-modal-close {
-      background: var(--flame-orange);
-      color: var(--bg-obsidian);
-      border: none;
-      border-radius: 10px;
-      padding: 10px 24px;
-      font-weight: 800;
-      font-size: 0.92rem;
-      cursor: pointer;
-    }
-
-    @media (max-width: 540px) {
-      .quiz-shell {
-        padding: 18px 14px;
-      }
-      body.in-start #start-banner-wrap {
-        top: calc(10px + env(safe-area-inset-top, 0px));
-        width: calc(100% - 28px);
-      }
-      body.in-start .quiz-shell,
-      body.in-quiz .quiz-shell {
-        bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-        width: calc(100% - 28px);
-        max-height: calc(100dvh - 32px);
-      }
-      body.in-loading .quiz-shell {
-        top: 53%;
-        padding: 14px 20px;
-      }
-      .loading-text {
-        font-size: 0.9rem;
-      }
-      .standalone-banner-img {
-        width: 82%;
-        max-width: 280px;
-      }
-      .question-header-row {
-        gap: 10px;
-        margin-bottom: 10px;
-      }
-      .question-avatar-box {
-        width: 54px;
-      }
-      .question-avatar-img {
-        width: 52px;
-        height: 52px;
-      }
-      .result-content {
-        flex-direction: column;
-        align-items: flex-start;
-      }
-      .card-image-box {
-        width: 104px;
-        height: 146px;
-      }
-      .brand-footer {
-        padding: 10px 12px;
-        gap: 10px;
-      }
-      .qr-code {
-        width: 52px;
-        height: 52px;
-      }
-      .brand-title {
-        font-size: 0.84rem;
-      }
-      .brand-sub {
-        font-size: 0.72rem;
-      }
-      .brand-url {
-        font-size: 0.68rem;
-      }
-    }
-  </style>
+:root {
+  --gold:#ff974d; --pale:#ffc783; --ink:#100e0e; --panel:#211b19;
+  --paper:#fff3e4; --dim:#d9c9bd; --line:#fff3e433;
+  --bg-obsidian:var(--ink); --text-parchment:var(--paper); --text-muted:var(--dim);
+  --flame-orange:var(--gold); --amber-gold:var(--pale); --border-soft:var(--line);
+  --edged:polygon(0 0,100% 0,100% calc(100% - 11px),calc(100% - 11px) 100%,0 100%);
+}
+*{box-sizing:border-box}
+html{background:var(--ink);color-scheme:dark;min-height:100%;overflow-x:hidden}
+body{margin:0;min-height:100vh;min-height:100dvh;color:var(--paper);font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;background:var(--ink);line-height:1.55;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(180deg,#100e0e55 0%,transparent 28%,transparent 45%,#100e0e66 69%,#100e0eef 100%),var(--quiz-bg,url('images/backgrounds.webp'));background-size:cover;background-position:center 25%;background-repeat:no-repeat}
+button,a{-webkit-tap-highlight-color:transparent;touch-action:manipulation;font:inherit}
+button:focus-visible,a:focus-visible{outline:2px solid var(--pale);outline-offset:3px}
+button:disabled{cursor:default}
+.page-wrapper{position:relative;z-index:1;width:min(100% - 40px,720px);margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:flex-end;padding:calc(20px + env(safe-area-inset-top,0px)) 0 calc(26px + env(safe-area-inset-bottom,0px));gap:18px}
+.standalone-banner-wrap{display:none;width:100%;text-align:center}
+.standalone-banner-img{display:block;width:min(78%,380px);height:auto;margin:0 auto;filter:drop-shadow(0 3px 2px #07050cc7) drop-shadow(0 0 15px #07040f62)}
+body.in-start #start-banner-wrap,body.in-result #result-banner-wrap{display:block}
+body.in-start #start-banner-wrap{margin-bottom:auto}
+body.in-start .page-wrapper{gap:clamp(32px,22vh,250px)}
+body.in-loading .page-wrapper{justify-content:center;align-items:center}
+body.in-loading .quiz-shell{width:auto;max-width:100%;margin-top:8vh}
+body.in-result .page-wrapper{justify-content:flex-start;max-width:720px}
+.quiz-shell{width:100%;min-width:0;padding:clamp(20px,3vw,30px);border:1px solid #ebcfa248;border-top:2px solid var(--gold);background:linear-gradient(145deg,#211b19f5,#100e0ef0 84%);box-shadow:0 12px 40px #0007;position:relative}
+h1{font-size:clamp(1.55rem,3vw,2rem);line-height:1.25;letter-spacing:.10em;margin:0;color:var(--paper)}
+.start-section{display:flex;flex-direction:column;align-items:center;text-align:center;gap:16px}
+.start-desc{font-size:1rem;line-height:1.75;color:var(--dim);margin:0;text-align:center;text-wrap:pretty}
+.start-meta{display:flex;gap:10px;align-items:center;justify-content:center;color:var(--pale);font-size:.85rem;letter-spacing:.08em}
+.start-meta span+span{border-left:1px solid var(--line);padding-left:10px}
+.cover-home{color:var(--dim);text-decoration:none;font-size:.9rem;padding:4px 12px;min-height:38px;display:inline-flex;align-items:center;gap:7px}
+.cover-home:hover{color:var(--gold)}
+.quiz-section,.result-section,.loading-section{display:none}
+.question-header-row{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+.question-avatar-box{flex:none;width:64px}
+.question-avatar-img{display:block;width:64px;height:64px;object-fit:cover;background:var(--panel);border:1px solid #ebcfa27a;border-radius:4px}
+.question-title{flex:1;min-width:0;font-size:clamp(1.04rem,2vw,1.2rem);line-height:1.6;font-weight:700;letter-spacing:.012em}
+.progress-inline-row{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.question-number-label{font-size:.87rem;color:var(--pale);font-weight:750;letter-spacing:.08em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.progress-bar-bg{height:5px;background:#fff3e41b;flex:1;overflow:hidden}
+.progress-bar-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--gold),var(--pale));transition:width .2s ease}
+.options-list{display:grid;gap:8px}
+.option-btn{position:relative;display:grid;grid-template-columns:1.4em minmax(0,1fr) 10px;gap:10px;align-items:center;color:var(--paper);background:#100e0ed9;border:1px solid #fff3e42b;border-left:2px solid #ebcfa25c;min-height:54px;text-align:left;padding:12px 14px;line-height:1.55;font-size:.98rem;cursor:pointer;transition:background-color .16s,border-color .16s}
+.option-btn .option-letter{font-size:.83rem;color:var(--pale);font-weight:800;font-variant-numeric:tabular-nums}
+.option-btn::after{content:"";width:6px;height:6px;border-right:1px solid var(--pale);border-top:1px solid var(--pale);transform:rotate(45deg);opacity:.6}
+.option-btn.selected{background:#ff974d28;border-color:var(--gold);color:var(--paper)}
+.option-btn.selected::after{opacity:1}
+.option-btn:disabled:not(.selected){opacity:.65}
+.quiz-nav{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;color:var(--dim);font-size:.8rem}
+.prev-btn{color:var(--pale);background:transparent;border:0;padding:7px 3px;min-height:42px;cursor:pointer}
+.prev-btn:disabled{visibility:hidden}
+.loading-section{text-align:center;padding:4px}
+.loading-text{color:var(--pale);font-size:.98rem;letter-spacing:.05em;line-height:1.6;font-weight:650;text-wrap:balance}
+.loading-line{height:2px;overflow:hidden;background:#fff3e422;margin:12px auto 0;max-width:150px}
+.loading-line::after{content:"";display:block;background:var(--gold);width:38%;height:100%;animation:loading 1s ease-in-out infinite alternate}
+@keyframes loading{from{transform:translateX(0)}to{transform:translateX(165%)}}
+.result-heading{margin:0 0 16px;padding:0 0 12px;border-bottom:1px solid var(--line);font-size:clamp(1.3rem,2.8vw,1.7rem);letter-spacing:.08em;line-height:1.4;color:var(--paper)}
+.result-heading span{display:block;color:var(--pale);font-size:.78rem;font-weight:600;letter-spacing:.08em;margin-bottom:3px}
+.result-cards-wrapper{display:flex;flex-direction:column;gap:10px}
+.result-card{border:1px solid #ebcfa238;background:#211b19ed;padding:13px;min-width:0}
+.result-card:first-of-type{border-left:2px solid var(--gold)}
+.result-content{display:flex;align-items:center;gap:17px}
+.card-image-box{width:114px;aspect-ratio:102/144;flex:none;border:1px solid #ebcfa273;background:var(--ink);overflow:hidden;position:relative;transform-style:preserve-3d;transition:transform .1s ease-out}
+.card-image-box img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.result-card.main-result{background:#2c211bed;border:1px solid var(--gold);border-left:3px solid var(--gold)}
+.main-result .card-image-box{width:140px;border-color:var(--gold)}
+.result-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.result-top-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:5px 12px}
+.result-card-label{color:var(--pale);font-weight:750;font-size:.82rem;letter-spacing:.07em}
+.result-name{color:var(--paper);font-weight:800;font-size:1.4rem;line-height:1.24}
+.main-result .result-name{font-size:1.66rem}
+.match-rate{color:var(--pale);font-size:.86rem;font-weight:750;white-space:nowrap;font-variant-numeric:tabular-nums}
+.result-desc{font-size:.93rem;color:var(--dim);line-height:1.65;overflow-wrap:anywhere}
+.brand-footer{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid #ebcfa23b;background:#100e0ef2}
+.qr-code{width:66px;height:66px;flex:none;padding:5px;background:#fff;display:grid;place-items:center}
+.qr-code img,.qr-code canvas{width:100%!important;height:100%!important;display:block}
+.brand-info{flex:1;min-width:0;display:grid;gap:2px}
+.brand-title{color:var(--pale);font-size:.88rem;font-weight:750}
+.brand-sub,.brand-url{color:var(--dim);font-size:.76rem;overflow-wrap:anywhere;line-height:1.45}
+.brand-url{font-family:Arial,sans-serif}
+.action-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.btn-action{display:flex;align-items:center;justify-content:center;gap:8px;min-height:49px;width:100%;padding:10px 13px;color:var(--pale);font-size:.94rem;font-weight:750;line-height:1.45;letter-spacing:.035em;text-align:center;text-decoration:none;position:relative;isolation:isolate;cursor:pointer;border:none;clip-path:var(--edged);background:#ebcfa26b;transition:filter .18s}
+.btn-action::before{content:"";position:absolute;inset:1px;clip-path:var(--edged);background:#211b19;z-index:-1}
+.btn-action svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.btn-primary{color:var(--ink);background:linear-gradient(110deg,var(--pale),var(--gold) 76%)}
+.btn-primary::before{display:none}
+.btn-book{background:var(--gold)}
+.btn-book::before{background:#33231e}
+.btn-restart{grid-column:1/-1;background:none;clip-path:none;color:var(--dim);font-weight:650;min-height:43px}
+.btn-restart::before{display:none}
+.btn-action:disabled{opacity:.65;cursor:wait}
+.btn-action:focus-visible{outline-offset:-5px;outline-color:var(--paper)}
+.btn-primary:focus-visible{outline-color:var(--ink)}
+.btn-action:active:not(:disabled){filter:brightness(.93)}
+.export-top-banner{display:block;width:78%;max-width:320px;height:auto;margin:0 auto}
+.export-copy{width:624px!important;max-width:none!important;padding:18px;background-color:var(--ink);background-size:cover;background-position:center 25%;gap:10px}
+.export-copy .result-content{flex-direction:row!important;align-items:center!important;gap:14px!important}
+.export-copy .card-image-box{width:102px!important;height:144px!important;transform:none!important}
+.export-copy .main-result .card-image-box{width:128px!important;height:181px!important}
+.export-copy .result-card{padding:13px!important}
+.export-copy .result-desc{font-size:15px!important}
+.export-copy .result-name{font-size:23px!important}
+.export-copy .main-result .result-name{font-size:26px!important}
+.export-copy .result-card-label,.export-copy .match-rate{font-size:14px!important}
+.export-copy .brand-footer{padding:10px 12px!important}
+.save-modal-backdrop{display:none;position:fixed;inset:0;background:#100e0ef5;z-index:999;padding:16px;flex-direction:column;align-items:center;justify-content:center;gap:12px;overflow:auto}
+.save-modal-backdrop.active{display:flex}
+.save-modal-tip{font-weight:700;text-align:center;color:var(--pale);font-size:.91rem}
+.save-modal-img{display:block;max-width:100%;max-height:72dvh;object-fit:contain;border:1px solid var(--line)}
+.save-modal-close{color:var(--ink);background:var(--gold);border:0;clip-path:var(--edged);min-height:46px;padding:9px 30px;font-weight:750;cursor:pointer}
+@media(hover:hover) and (pointer:fine){
+.option-btn:hover:not(:disabled){border-color:var(--gold);background:#39271f}
+.btn-action:hover:not(:disabled){filter:brightness(1.15)}
+.prev-btn:hover,.cover-home:hover{color:var(--gold)}
+}
+@media(max-width:540px){
+.page-wrapper{width:calc(100% - 24px);padding-top:calc(12px + env(safe-area-inset-top,0px));padding-bottom:calc(14px + env(safe-area-inset-bottom,0px));gap:12px}
+body.in-start .page-wrapper{gap:clamp(20px,18vh,160px)}
+.standalone-banner-img{width:min(82%,310px)}
+.quiz-shell{padding:16px 13px}
+.start-desc{font-size:.94rem}
+.question-header-row{gap:11px;margin-bottom:12px}
+.question-avatar-box,.question-avatar-img{width:52px;height:52px}
+.question-title{font-size:1.025rem}
+.progress-inline-row{margin-bottom:11px}
+.option-btn{font-size:.94rem;padding:10px;gap:8px;min-height:53px}
+.quiz-nav{margin-top:5px}
+.result-card{padding:10px}
+.result-content{gap:10px;align-items:flex-start}
+.card-image-box{width:93px}
+.main-result .card-image-box{width:108px}
+.result-name{font-size:1.2rem}
+.main-result .result-name{font-size:1.4rem}
+.result-card-label,.match-rate{font-size:.78rem}
+.result-desc{font-size:.86rem;line-height:1.58}
+.brand-footer{padding:9px;gap:8px}
+.qr-code{width:56px;height:56px}
+.brand-title{font-size:.78rem}
+.brand-sub,.brand-url{font-size:.71rem}
+.action-group{gap:8px}
+.btn-action{font-size:.87rem;padding:9px;letter-spacing:0}
+.action-group .shop-action,.action-group .btn-book{grid-column:1/-1}
+}
+@media(max-width:360px){.card-image-box{width:84px}.main-result .card-image-box{width:94px}.quiz-nav{font-size:.75rem}.option-btn{font-size:.9rem}}
+@media(max-height:530px) and (orientation:landscape){body.in-start .page-wrapper{gap:12px}.standalone-banner-img{max-width:220px}.quiz-shell{padding:12px 16px}.question-header-row{margin-bottom:8px}.question-avatar-img,.question-avatar-box{width:40px;height:40px}.options-list{gap:5px}.option-btn{min-height:44px;padding:7px 10px}.quiz-nav{margin-top:2px}.prev-btn{min-height:36px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+</style>
 </head>
-<body>
+<body class="in-start">
 
 <div class="page-wrapper">
   <!-- 主畫面 Banner（貼齊上方） -->
@@ -714,12 +201,14 @@
     <!-- 開頭畫面區塊 -->
     <div id="start-section" class="start-section">
       <h1>角色共鳴測驗</h1>
+      <div class="start-meta"><span>13 道抉擇</span><span>11 位共鳴角色</span></div>
       <div class="start-desc">
         哪位無限元素的角色與你最相像呢？<br>
         透過 13 題抉擇探索你的權能與羈絆傾向，找出最契合的夥伴吧！
       </div>
 
-      <button class="btn-action btn-primary" onclick="startQuiz()">進入意識流・開始共鳴</button>
+      <button class="btn-action btn-primary" onclick="startQuiz()">進入意識流・開始共鳴 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button>
+      <a class="cover-home" href="https://rhoxdra.github.io/intro/" onclick="gtag('event', 'Link_Click', {'link_name':'official_site','link_category':'site','source':'card_quiz','item_type':'quiz'});">← 返回官網</a>
     </div>
 
     <!-- 測驗題目區塊 -->
@@ -729,27 +218,29 @@
         <div class="question-avatar-box">
           <img id="question-avatar-img" class="question-avatar-img" src="images/lanlan.webp" alt="題號前導角色頭圖">
         </div>
-        <div id="question-text" class="question-title">探索中...</div>
+        <div id="question-text" class="question-title" tabindex="-1">探索中...</div>
       </div>
 
       <!-- 題目下方、選項上方：題號數字與進度條同一列 -->
       <div class="progress-inline-row">
         <span id="question-number" class="question-number-label">01 / 13</span>
-        <div class="progress-bar-bg">
+        <div class="progress-bar-bg" role="progressbar" aria-label="測驗進度" aria-valuemin="0" aria-valuemax="13" aria-valuenow="0">
           <div id="progress-bar" class="progress-bar-fill"></div>
         </div>
       </div>
 
       <div id="options-container" class="options-list"></div>
+      <div class="quiz-nav"><button id="prev-question" type="button" class="prev-btn" onclick="previousQuestion()" disabled>← 上一題</button><span>選擇最符合你的答案</span></div>
     </div>
 
     <!-- 計算過渡動畫區塊（精簡單行字，置中偏下） -->
     <div id="loading-section" class="loading-section">
-      <div class="loading-text">權能共鳴中……正在感應夥伴契合度</div>
+      <div class="loading-text" role="status">權能共鳴中……正在感應夥伴契合度</div><div class="loading-line" aria-hidden="true"></div>
     </div>
 
     <!-- 結果展示區塊 -->
     <div id="result-section" class="result-section">
+      <h1 id="result-heading" class="result-heading" tabindex="-1"><span>角色共鳴測驗</span>你的共鳴結果</h1>
       <div id="capture-area" class="result-cards-wrapper">
         <!-- 匯出圖片專用頂部 Banner（預先載入並解碼，避免手機截圖空白） -->
         <div id="export-top-banner-wrap" style="display: none; text-align: center; margin-bottom: 14px;">
@@ -757,7 +248,7 @@
         </div>
 
         <!-- 主要共鳴 -->
-        <div class="result-card" style="border-color: var(--flame-orange);">
+        <div class="result-card main-result">
           <div class="result-content">
             <div class="card-image-box" onmousemove="handleTilt(event, this)" onmouseleave="resetTilt(this)">
               <img id="res-main-img" src="" alt="主要契合角色">
@@ -782,7 +273,7 @@
             <div class="result-info">
               <div class="result-top-row">
                 <span class="result-card-label">第二契合角色</span>
-                <span class="match-rate" id="res-sub-rate" style="color: var(--text-muted); border-color: var(--border-soft); background: rgba(237, 229, 216, 0.08);">契合度 80%</span>
+                <span class="match-rate" id="res-sub-rate">契合度 80%</span>
               </div>
               <div id="res-sub-name" class="result-name">-</div>
               <div id="res-sub-desc" class="result-desc">-</div>
@@ -799,7 +290,7 @@
             <div class="result-info">
               <div class="result-top-row">
                 <span class="result-card-label">意想不到的？！</span>
-                <span class="match-rate" id="res-hidden-rate" style="color: var(--text-muted); border-color: var(--border-soft); background: rgba(237, 229, 216, 0.08);">契合度 68%</span>
+                <span class="match-rate" id="res-hidden-rate">契合度 68%</span>
               </div>
               <div id="res-hidden-name" class="result-name">-</div>
               <div id="res-hidden-desc" class="result-desc">-</div>
@@ -820,18 +311,18 @@
 
       <!-- 按鈕群組 -->
       <div class="action-group">
-        <a class="btn-action btn-primary" href="https://myship.7-11.com.tw/general/detail/GM2608074156966" target="_blank" rel="noopener noreferrer" onclick="gtag('event', 'Shop711_Click', {'source': 'card_quiz', 'item_name': latestResultName, 'item_id': latestResultKey, 'item_type': 'quiz_result'});">尋找角色透卡（官方周邊賣場）</a>
-        <a class="btn-action btn-secondary" href="https://rhoxdra.github.io/intro/" target="_blank" rel="noopener noreferrer" onclick="gtag('event', 'Link_Click', {'link_name': 'official_site', 'link_category': 'site', 'source': 'card_quiz', 'item_name': latestResultName, 'item_id': latestResultKey, 'item_type': 'quiz_result'});">進入《無限元素》官方網站</a>
-        <a class="btn-action btn-secondary" href="https://www.bookwalker.com.tw/search?v=1147&series_display=1" target="_blank" rel="noopener noreferrer" onclick="gtag('event', 'Book_Walker_Click', {'source': 'card_quiz', 'item_name': latestResultName, 'item_id': latestResultKey, 'item_type': 'quiz_result'});">進入《無限元素》BookWalker 頁面</a>
-        <button id="save-result-btn" class="btn-action btn-secondary" onclick="downloadResultImage()">儲存結果</button>
-        <button class="btn-action btn-yellow-solid" onclick="restartQuiz()">重新開始測驗</button>
+        <a class="btn-action btn-primary shop-action" href="https://myship.7-11.com.tw/general/detail/GM2608074156966" target="_blank" rel="noopener noreferrer" onclick="gtag('event', 'Shop711_Click', {'source': 'card_quiz', 'item_name': latestResultName, 'item_id': latestResultKey, 'item_type': 'quiz_result'});"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 13H4L5 8Z M9 9V6a3 3 0 0 1 6 0v3"/></svg>尋找角色透卡・官方周邊賣場</a>
+        <a class="btn-action btn-secondary btn-book" href="https://www.bookwalker.com.tw/search?v=1147&series_display=1" target="_blank" rel="noopener noreferrer" onclick="gtag('event', 'Book_Walker_Click', {'source': 'card_quiz', 'item_name': latestResultName, 'item_id': latestResultKey, 'item_type': 'quiz_result'});"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1v14"/></svg>閱讀原著・BOOK☆WALKER</a>
+        <a class="btn-action btn-secondary" href="https://rhoxdra.github.io/intro/" target="_blank" rel="noopener noreferrer" onclick="gtag('event', 'Link_Click', {'link_name': 'official_site', 'link_category': 'site', 'source': 'card_quiz', 'item_name': latestResultName, 'item_id': latestResultKey, 'item_type': 'quiz_result'});">探索官方網站</a>
+        <button id="save-result-btn" class="btn-action btn-secondary save-action" onclick="downloadResultImage()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 16v5h14v-5"/></svg>儲存共鳴結果圖片</button>
+        <button class="btn-action btn-restart" onclick="restartQuiz()">重新開始測驗</button>
       </div>
     </div>
   </div>
 </div>
 
 <!-- 手機端長按儲存相簿預覽視窗（當系統分享面板不可用時自動顯示） -->
-<div id="save-modal" class="save-modal-backdrop" onclick="closeSaveModal(event)">
+<div id="save-modal" class="save-modal-backdrop" role="dialog" aria-modal="true" aria-label="儲存結果預覽" onclick="closeSaveModal(event)">
   <div class="save-modal-tip">長按下方圖片即可直接「加入照片／儲存影像」到手機相簿</div>
   <img id="save-modal-img" class="save-modal-img" src="" alt="測驗結果預覽圖">
   <button type="button" class="save-modal-close" onclick="closeSaveModal()">關閉預覽</button>
@@ -856,7 +347,7 @@ const BACKGROUNDS = {
 function setBackgroundImage(imgPath) {
   if (!imgPath) return;
   document.body.style.setProperty("--quiz-bg", `url('${imgPath}')`);
-  document.body.style.backgroundImage = `url('${imgPath}')`;
+
 }
 
 // =========================================================
@@ -1087,73 +578,39 @@ const questions = [
 // =========================================================
 // 5. 手機端分批優先預讀
 // =========================================================
-const AVATAR_PRELOAD_NAMES = [
-  "lanlan", "zarion", "kulu", "arc", "kuzure", "osae", "kage", "rub",
-  "garoz", "jareth", "kaiden", "koushou_beast", "proto_beast"
-];
-
 const preloadedImageStore = new Map();
-const imageDataUrlCache = new Map();
-
 function preloadSingleAsset(url) {
-  if (!url || preloadedImageStore.has(url)) return Promise.resolve();
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.decoding = "async";
-    img.onload = () => {
-      try {
-        const c = document.createElement("canvas");
-        c.width = img.naturalWidth;
-        c.height = img.naturalHeight;
-        const ctx = c.getContext("2d");
-        ctx.drawImage(img, 0, 0);
-        imageDataUrlCache.set(url, c.toDataURL("image/png"));
-      } catch (e) {}
-      resolve();
-    };
-    img.onerror = () => resolve();
+  if (!url) return Promise.resolve();
+  if (preloadedImageStore.has(url)) return preloadedImageStore.get(url).promise;
+  const img = new Image();
+  img.decoding = "async";
+  const promise = new Promise(resolve => {
+    img.onload = img.onerror = resolve;
     img.src = url;
-    preloadedImageStore.set(url, img);
   });
+  preloadedImageStore.set(url, {img,promise});
+  return promise;
 }
-
 async function preloadAllQuizAssetsOnEntry() {
-  const priorityUrls = [
-    "images/banner.webp",
-    BACKGROUNDS[0],
-    QUESTION_AVATARS[0],
-    BACKGROUNDS[2],
-    QUESTION_AVATARS[1],
-    QUESTION_AVATARS[2]
-  ];
-  await Promise.all(priorityUrls.map(preloadSingleAsset));
-
-  const secondaryUrls = [
-    ...Object.values(BACKGROUNDS),
-    ...QUESTION_AVATARS,
-    ...AVATAR_PRELOAD_NAMES.map(name => `images/${name}.webp`)
-  ];
-
-  for (let i = 0; i < secondaryUrls.length; i += 4) {
-    await Promise.all(secondaryUrls.slice(i, i + 4).map(preloadSingleAsset));
-  }
-
-  const cardUrls = [];
-  Object.values(CHARACTERS).forEach(char => {
-    cardUrls.push(char.cardImg);
-    cardUrls.push(char.bgImg);
-  });
-  for (let i = 0; i < cardUrls.length; i += 4) {
-    await Promise.all(cardUrls.slice(i, i + 4).map(preloadSingleAsset));
-  }
+  await Promise.all(["images/banner.webp",BACKGROUNDS[0],QUESTION_AVATARS[0],QUESTION_AVATARS[1]].map(preloadSingleAsset));
 }
-
+function prefetchUpcoming(index) {
+  for (let i=index+1; i<Math.min(index+4,questions.length); i++) {
+    preloadSingleAsset(QUESTION_AVATARS[i]);
+    if (BACKGROUNDS[i]) preloadSingleAsset(BACKGROUNDS[i]);
+  }
+  if (index>=questions.length-3) preloadSingleAsset(BACKGROUNDS.result);
+}
 function setStageClass(stageName) {
   document.body.classList.remove("in-start", "in-quiz", "in-loading", "in-result");
   document.body.classList.add(`in-${stageName}`);
 }
 
 let currentQuestionIndex = 0;
+let answers = [];
+let selecting = false;
+let nextAllowedAt = 0;
+let exporting = false;
 let userVector = { act: 0, lead: 0, bond: 0, sac: 0, ctrl: 0, exp: 0, con: 0, dev: 0, risk: 0, belong: 0 };
 let charBonus = {};
 let latestResultName = "";
@@ -1169,6 +626,7 @@ function initCharBonus() {
 
 function initCoverPage() {
   setStageClass("start");
+  window.scrollTo(0,0);
   setBackgroundImage(BACKGROUNDS.start);
   document.getElementById("start-section").style.display = "flex";
   document.getElementById("quiz-section").style.display = "none";
@@ -1179,6 +637,9 @@ function initCoverPage() {
 function startQuiz() {
   gtag('event', 'Quiz_Start', { 'item_name': '角色透卡共鳴測驗', 'item_id': 'card_quiz', 'item_type': 'quiz', 'outcome': 'start' });
   currentQuestionIndex = 0;
+  answers = [];
+  selecting = false;
+  nextAllowedAt = 0;
   userVector = { act: 0, lead: 0, bond: 0, sac: 0, ctrl: 0, exp: 0, con: 0, dev: 0, risk: 0, belong: 0 };
   initCharBonus();
 
@@ -1192,17 +653,11 @@ function startQuiz() {
 
 function renderQuestion() {
   gtag('event', 'Quiz_Question', { 'item_name': '第' + (currentQuestionIndex + 1) + '題', 'item_id': 'q' + (currentQuestionIndex + 1), 'item_type': 'quiz', 'outcome': 'view' });
-  if (BACKGROUNDS.hasOwnProperty(currentQuestionIndex)) {
-    setBackgroundImage(BACKGROUNDS[currentQuestionIndex]);
-  }
-
-  const nextIdx = currentQuestionIndex + 1;
-  if (nextIdx < questions.length) {
-    preloadSingleAsset(QUESTION_AVATARS[nextIdx]);
-    if (BACKGROUNDS.hasOwnProperty(nextIdx)) {
-      preloadSingleAsset(BACKGROUNDS[nextIdx]);
-    }
-  }
+  const backgroundIndex = Math.floor(currentQuestionIndex / 2) * 2;
+  setBackgroundImage(BACKGROUNDS[backgroundIndex]);
+  selecting = false;
+  prefetchUpcoming(currentQuestionIndex);
+  document.getElementById("prev-question").disabled = currentQuestionIndex === 0;
 
   const q = questions[currentQuestionIndex];
   const avatarSrc = QUESTION_AVATARS[currentQuestionIndex] || "images/lanlan.webp";
@@ -1220,31 +675,54 @@ function renderQuestion() {
 
   const progressPercent = (currentQuestionIndex / questions.length) * 100;
   document.getElementById("progress-bar").style.width = `${progressPercent}%`;
+  document.querySelector(".progress-bar-bg").setAttribute("aria-valuenow",currentQuestionIndex);
 
   const optionsContainer = document.getElementById("options-container");
   optionsContainer.innerHTML = "";
 
-  q.options.forEach((opt) => {
+  q.options.forEach((opt,index) => {
     const btn = document.createElement("button");
     btn.className = "option-btn";
-    btn.innerText = opt.text;
+    btn.type = "button";
+    const letter = document.createElement("span");
+    letter.className = "option-letter";
+    letter.textContent = String.fromCharCode(65+index);
+    letter.setAttribute("aria-hidden","true");
+    const label = document.createElement("span");
+    label.textContent = opt.text;
+    btn.append(letter,label);
     btn.onclick = function() {
       handleSelectOption(this, opt.scores);
     };
     optionsContainer.appendChild(btn);
   });
+  window.scrollTo(0,0);
+  document.getElementById("question-text").focus({preventScroll:true});
 }
 
-function handleSelectOption(btnElement, scores) {
-  btnElement.classList.add("selected");
-
-  for (let key in scores) {
-    if (key in userVector) {
-      userVector[key] += scores[key];
-    } else if (key in charBonus) {
-      charBonus[key] += scores[key];
-    }
+function applyScores(scores, multiplier) {
+  for (const key in scores) {
+    if (key in userVector) userVector[key] += scores[key]*multiplier;
+    else if (key in charBonus) charBonus[key] += scores[key]*multiplier;
   }
+}
+function previousQuestion() {
+  if (selecting || currentQuestionIndex <= 0 || !document.body.classList.contains("in-quiz")) return;
+  currentQuestionIndex--;
+  const previousScores = answers.pop();
+  if(previousScores) applyScores(previousScores,-1);
+  nextAllowedAt = performance.now()+200;
+  renderQuestion();
+}
+function handleSelectOption(btnElement, scores) {
+  if (selecting || performance.now() < nextAllowedAt || !document.body.classList.contains("in-quiz") || !btnElement.isConnected) return;
+  selecting = true;
+  nextAllowedAt = performance.now()+520;
+  btnElement.classList.add("selected");
+  document.querySelectorAll(".option-btn").forEach(btn=>btn.disabled=true);
+  document.getElementById("prev-question").disabled = true;
+  answers.push(scores);
+  applyScores(scores,1);
 
   currentQuestionIndex++;
 
@@ -1259,6 +737,7 @@ function handleSelectOption(btnElement, scores) {
 
 function showLoadingAndResult() {
   document.getElementById("progress-bar").style.width = "100%";
+  document.querySelector(".progress-bar-bg").setAttribute("aria-valuenow",questions.length);
   setStageClass("loading");
   document.getElementById("quiz-section").style.display = "none";
   document.getElementById("loading-section").style.display = "block";
@@ -1270,32 +749,11 @@ function showLoadingAndResult() {
 }
 
 function renderLocalQrCode(url) {
-  const qrBox = document.getElementById("site-qr-box");
-  if (!qrBox) return;
-  qrBox.innerHTML = "";
-
-  if (typeof QRCode !== "undefined") {
-    new QRCode(qrBox, {
-      text: url,
-      width: 120,
-      height: 120,
-      colorDark: "#151314",
-      colorLight: "#ffffff",
-      correctLevel: QRCode.CorrectLevel.M
-    });
-  } else {
-    const c = document.createElement("canvas");
-    c.width = 120;
-    c.height = 120;
-    const ctx = c.getContext("2d");
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, 120, 120);
-    ctx.fillStyle = "#151314";
-    ctx.font = "bold 14px monospace";
-    ctx.fillText("INFINITE", 24, 54);
-    ctx.fillText("ELEMENT", 28, 76);
-    qrBox.appendChild(c);
-  }
+  const qrBox=document.getElementById("site-qr-box");
+  const qr=document.createElement("img");
+  qr.src="data:image/png;base64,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";
+  qr.alt="掃描前往無限元素官方網站";
+  qrBox.replaceChildren(qr);
 }
 
 function calculateAndShowResult() {
@@ -1371,10 +829,13 @@ gtag('event', 'Quiz_Complete', { 'item_name': hiddenRes.name, 'item_id': hiddenR
   setStageClass("result");
   setBackgroundImage(BACKGROUNDS.result);
   document.getElementById("result-section").style.display = "block";
+  window.scrollTo(0,0);
+  document.getElementById("result-heading").focus({preventScroll:true});
 }
 
 // 3D 透卡傾斜懸停動畫
 function handleTilt(e, card) {
+  if (!matchMedia("(hover:hover) and (pointer:fine)").matches || matchMedia("(prefers-reduced-motion:reduce)").matches || exporting) return;
   const rect = card.getBoundingClientRect();
   const x = e.clientX - rect.left - (rect.width / 2);
   const y = e.clientY - rect.top - (rect.height / 2);
@@ -1393,20 +854,17 @@ function resetTilt(card) {
 // 6. 儲存結果圖片（截圖前確保 Banner 與三張透卡皆已解碼就緒，手機不再遺漏圖片）
 // =========================================================
 async function waitImageReady(imgEl) {
-  if (!imgEl || !imgEl.getAttribute("src")) return;
-  if (!imgEl.complete || imgEl.naturalWidth === 0) {
-    await new Promise((resolve) => {
-      imgEl.onload = resolve;
-      imgEl.onerror = resolve;
-    });
-  }
-  if (typeof imgEl.decode === "function") {
-    try {
-      await imgEl.decode();
-    } catch (e) {}
-  }
+  if(!imgEl || !imgEl.getAttribute("src")) throw new Error("缺少圖片");
+  if(!imgEl.complete) await new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>finish(false),12000);
+    function finish(ok){clearTimeout(timer);imgEl.removeEventListener("load",loaded);imgEl.removeEventListener("error",failed);ok?resolve():reject(new Error("圖片未載入"));}
+    function loaded(){finish(true)} function failed(){finish(false)}
+    imgEl.addEventListener("load",loaded,{once:true});imgEl.addEventListener("error",failed,{once:true});
+    if(imgEl.complete) finish(!!imgEl.naturalWidth);
+  });
+  if(!imgEl.naturalWidth) throw new Error("圖片未載入");
+  if(imgEl.decode) await Promise.race([imgEl.decode().catch(()=>{}),new Promise(r=>setTimeout(r,1500))]);
 }
-
 function dataUrlToBlob(dataUrl) {
   const parts = dataUrl.split(",");
   const mime = parts[0].match(/:(.*?);/)[1];
@@ -1424,13 +882,19 @@ function openSaveModal(dataUrl) {
   if (modal && modalImg) {
     modalImg.src = dataUrl;
     modal.classList.add("active");
+    document.body.style.overflowY="hidden";
+    modal.querySelector("button").focus({preventScroll:true});
   }
 }
 
 function closeSaveModal(e) {
   if (e && e.target && e.target.id === "save-modal-img") return;
   const modal = document.getElementById("save-modal");
-  if (modal) modal.classList.remove("active");
+  if (modal) {
+    modal.classList.remove("active");
+    document.body.style.overflowY = "";
+    document.getElementById("save-result-btn").focus({preventScroll:true});
+  }
 }
 
 function triggerFallbackDownload(dataUrl, fileName) {
@@ -1448,119 +912,62 @@ function triggerFallbackDownload(dataUrl, fileName) {
 }
 
 async function downloadResultImage() {
+  if(exporting) return;
   gtag('event', 'Quiz_Result_Action', { 'item_name': latestResultName, 'item_id': latestResultKey, 'item_type': 'quiz_result', 'outcome': 'save_click' });
-  const captureArea = document.getElementById("capture-area");
-  const saveBtn = document.getElementById("save-result-btn");
-  const bannerWrap = document.getElementById("export-top-banner-wrap");
-  const bannerImg = document.getElementById("export-top-banner-img");
-
-  if (!captureArea) {
-    alert("找不到可匯出的結果卡片區域！");
-    return;
-  }
-
-  if (typeof html2canvas === "undefined") {
-    alert("截圖套件載入中，請稍後再試！");
-    return;
-  }
-
-  const originalBtnText = saveBtn ? saveBtn.innerText : "儲存結果";
-  if (saveBtn) {
-    saveBtn.disabled = true;
-    saveBtn.innerText = "正在生成結果圖片...";
-  }
-
+  const captureArea=document.getElementById("capture-area");
+  const saveBtn=document.getElementById("save-result-btn");
+  const originalBtnHtml=saveBtn.innerHTML;
+  if(typeof html2canvas==="undefined"){alert("截圖套件尚未載入，請稍候再試。");return;}
+  exporting=true;saveBtn.disabled=true;saveBtn.textContent="正在生成結果圖片…";
+  let copy;
   try {
-    const rawBgUrl = BACKGROUNDS.result || latestResultBg || "images/result.webp";
-    await preloadSingleAsset(rawBgUrl);
-    const bgSrc = imageDataUrlCache.get(rawBgUrl) || rawBgUrl;
-    const fileName = `無限元素_透卡共鳴_${latestResultName || "結果"}.png`;
-
-    if (bannerWrap) bannerWrap.style.display = "block";
-    await Promise.all([
-      waitImageReady(bannerImg),
-      waitImageReady(document.getElementById("res-main-img")),
-      waitImageReady(document.getElementById("res-sub-img")),
-      waitImageReady(document.getElementById("res-hidden-img"))
-    ]);
-
-    const canvas = await html2canvas(captureArea, {
-      scale: 2,
-      useCORS: true,
-      backgroundColor: "#151314",
-      windowWidth: 960,
-      onclone: function(clonedDoc) {
-        const clonedArea = clonedDoc.getElementById("capture-area");
-        if (clonedArea) {
-          clonedArea.style.width = "624px";
-          clonedArea.style.maxWidth = "624px";
-          clonedArea.style.backgroundImage = `url('${bgSrc}')`;
-          clonedArea.style.backgroundSize = "cover";
-          clonedArea.style.backgroundPosition = "center 25%";
-          clonedArea.style.padding = "18px";
-          clonedArea.style.borderRadius = "14px";
-        }
-
-        const clonedBannerWrap = clonedDoc.getElementById("export-top-banner-wrap");
-        if (clonedBannerWrap) {
-          clonedBannerWrap.style.display = "block";
-        }
-
-        clonedDoc.querySelectorAll(".result-content").forEach(el => {
-          el.style.flexDirection = "row";
-          el.style.alignItems = "center";
-          el.style.gap = "14px";
-        });
-
-        clonedDoc.querySelectorAll(".card-image-box").forEach(el => {
-          el.style.width = "102px";
-          el.style.height = "144px";
-        });
-
-        clonedDoc.querySelectorAll(".result-name, .result-desc, .result-card-label").forEach(el => {
-          el.style.textShadow = "0 0 10px rgba(21, 19, 20, 0.95), 0 2px 8px rgba(0, 0, 0, 0.95)";
-        });
-      }
+    await Promise.all([...captureArea.querySelectorAll("img")].map(waitImageReady));
+    const bg=new Image(); bg.src=BACKGROUNDS.result;
+    await waitImageReady(bg);
+    copy=captureArea.cloneNode(true);
+    copy.classList.add("export-copy");
+    Object.assign(copy.style,{position:"absolute",left:"-10000px",top:"0",backgroundImage:`url('${BACKGROUNDS.result}')`});
+    copy.querySelector("#export-top-banner-wrap").style.display="block";
+    copy.removeAttribute("id");
+    copy.querySelectorAll("[id]").forEach(el=>el.removeAttribute("id"));
+    copy.querySelectorAll(".card-image-box").forEach(el=>el.style.transform="none");
+    copy.setAttribute("aria-hidden","true");
+    document.body.appendChild(copy);
+    await Promise.all([...copy.querySelectorAll("img")].map(waitImageReady));
+    const canvas=await html2canvas(copy,{
+      scale:2,useCORS:true,backgroundColor:"#100e0e",
+      width:copy.offsetWidth,height:copy.offsetHeight,windowWidth:960,
+      logging:false, imageTimeout:12000
     });
-
-    if (bannerWrap) bannerWrap.style.display = "none";
-
-    const dataUrl = canvas.toDataURL("image/png");
-    const isMobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-
-    if (isMobileDevice && navigator.canShare) {
-      const blob = dataUrlToBlob(dataUrl);
-      const file = new File([blob], fileName, { type: "image/png" });
-      if (navigator.canShare({ files: [file] })) {
-        try {
-          await navigator.share({
-            files: [file],
-            title: "《無限元素》角色共鳴測驗結果"
-          });
-          return;
-        } catch (err) {
-          if (err && err.name === "AbortError") return;
-        }
+    const dataUrl=canvas.toDataURL("image/png");
+    const fileName=`無限元素_透卡共鳴_${latestResultName || "結果"}.png`;
+    const isMobileDevice=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)|| (navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+    if(isMobileDevice && navigator.canShare && navigator.share){
+      const file=new File([dataUrlToBlob(dataUrl)],fileName,{type:"image/png"});
+      if(navigator.canShare({files:[file]})){
+        try{await navigator.share({files:[file],title:"《無限元素》角色共鳴測驗結果"});return;}
+        catch(err){if(err&&err.name==="AbortError")return;}
       }
     }
-
-    triggerFallbackDownload(dataUrl, fileName);
-  } catch (err) {
-    alert("圖片生成失敗，建議直接使用手機螢幕截圖分享！");
-  } finally {
-    if (bannerWrap) bannerWrap.style.display = "none";
-    if (saveBtn) {
-      saveBtn.disabled = false;
-      saveBtn.innerText = originalBtnText;
-    }
+    if(isMobileDevice) openSaveModal(dataUrl);else triggerFallbackDownload(dataUrl,fileName);
+  }catch(err){
+    console.warn("結果圖片匯出失敗",err);
+    alert("圖片生成失敗，請確認圖片已載入並重新嘗試。");
+  }finally{
+    if(copy) copy.remove();
+    exporting=false;saveBtn.disabled=false;saveBtn.innerHTML=originalBtnHtml;
   }
 }
 
 function restartQuiz() {
+  if(exporting) return;
   gtag('event', 'Quiz_Result_Action', { 'item_name': latestResultName, 'item_id': latestResultKey, 'item_type': 'quiz_result', 'outcome': 'restart' });
   initCoverPage();
 }
 
+window.addEventListener("keydown",e=>{
+  if(e.key==="Escape" && document.getElementById("save-modal").classList.contains("active")) closeSaveModal();
+});
 window.addEventListener("DOMContentLoaded", () => {
   initCoverPage();
   preloadAllQuizAssetsOnEntry();
